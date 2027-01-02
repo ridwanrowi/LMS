@@ -56,7 +56,7 @@
   </header>
 
   <!-- GLOBAL LOADING OVERLAY -->
-  <div id="loadingOverlay" class="hidden fixed inset-0 bg-white/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-3">
+  <div id="loadingOverlay" class="hidden fixed inset-0 bg-white/75 backdrop-blur-sm z-50 flex flex-col items-center justify-center gap-3">
     <div class="spinner"></div>
     <p id="loadingText" class="text-sm font-medium text-navy">Memuat data...</p>
   </div>
@@ -105,7 +105,7 @@
       <button onclick="showDashboard()" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
         ← Kembali ke Daftar Mapel
       </button>
-      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
         <h2 id="paketMapelTitle" class="text-xl font-bold text-navy"></h2>
         <p id="paketMapelDesc" class="text-sm text-slate-500 mt-1"></p>
       </div>
@@ -117,7 +117,7 @@
       <button onclick="openMapel(state.activeMapel.ID_Mapel)" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
         ← Kembali ke Daftar Materi
       </button>
-      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <span id="materiBadge" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded bg-navy text-white mb-1"></span>
@@ -162,7 +162,7 @@
         <span id="quizProgressBadge" class="text-xs font-semibold bg-slate-200 text-slate-700 px-3 py-1 rounded-full"></span>
       </div>
 
-      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
         <h2 id="quizHeaderTitle" class="text-lg font-bold text-navy"></h2>
         <p class="text-sm text-slate-500">Pilih salah satu jawaban yang paling tepat, lalu klik Kirim Jawaban di bagian bawah.</p>
       </div>
@@ -179,7 +179,7 @@
 
     <!-- 6. LAYAR HASIL & PEMBAHASAN -->
     <section id="viewResult" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs text-center space-y-3">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center space-y-3">
         <div id="resultStatusBadge" class="inline-block text-xs font-bold px-3 py-1 rounded-full"></div>
         <h2 class="text-2xl font-bold text-navy">Skor Anda: <span id="resultScore"></span></h2>
         <p id="resultSummary" class="text-sm text-slate-600"></p>
@@ -209,13 +209,14 @@
 
   <script>
     // =========================================================================
-    // GANTI DENGAN URL WEB APP (/exec) HASIL DEPLOY APPS SCRIPT ANDA
+    // URL WEB APP (/exec) HASIL DEPLOY APPS SCRIPT ANDA
     // =========================================================================
     const API_URL = 'https://script.google.com/macros/s/AKfycbyb6LCPEHQZUjxPDQhculRtP2BaEJI358bzQz339qOCQW5KX99JdNmh5GN4W9BqHjag/exec';
 
     const state = {
       user: JSON.parse(localStorage.getItem('lms_user') || 'null'),
       mapelList: [],
+      materiList: [],
       activeMapel: null,
       activeMateri: null,
       activeKategori: null,
@@ -248,7 +249,7 @@
     function formatEmbedUrl(url, tipe) {
       if (!url) return '';
       if (String(tipe).toUpperCase() === 'VIDEO') {
-        const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/);
+        const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([^&\?\/\s]+)/);
         if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
       }
       if (String(tipe).toUpperCase() === 'PDF' && url.includes('drive.google.com')) {
@@ -338,7 +339,7 @@
           state.mapelList.forEach(m => {
             const pct = Math.round((m.selesaiCount / m.totalItem) * 100);
             const card = document.createElement('div');
-            card.className = 'bg-white rounded-xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-[#1B365D]/40 transition flex flex-col justify-between cursor-pointer';
+            card.className = 'bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-[#1B365D]/40 transition flex flex-col justify-between cursor-pointer';
             card.onclick = () => openMapel(m.ID_Mapel);
             card.innerHTML = `
               <div>
@@ -382,11 +383,12 @@
         const json = await res.json();
         if (json.status !== 'success') throw new Error(json.message);
 
+        state.materiList = json.materi || [];
         const listEl = document.getElementById('materiList');
         listEl.innerHTML = '';
 
         // Render Materi 1 s.d. 4
-        json.materi.forEach((mat) => {
+        state.materiList.forEach((mat, idx) => {
           const kat = `M${mat.Urutan}`;
           const prog = json.progres[kat];
           const isTuntas = prog && String(prog.status).toUpperCase() === 'TUNTAS';
@@ -395,7 +397,7 @@
             : `<span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Belum dikerjakan</span>`;
 
           const item = document.createElement('div');
-          item.className = 'bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs';
+          item.className = 'bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm';
           item.innerHTML = `
             <div class="flex items-start gap-3.5">
               <div class="w-10 h-10 rounded-lg bg-navy text-white font-bold flex items-center justify-center shrink-0">
@@ -412,7 +414,7 @@
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
               ${badgeHtml}
-              <button onclick='openMateri(${JSON.stringify({ ...mat, kategori: kat }).replace(/'/g, "&apos;")})'
+              <button onclick="openMateriByIndex(${idx})"
                 class="bg-navy hover:opacity-90 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
                 Buka
               </button>
@@ -429,7 +431,7 @@
           : `<span class="text-xs font-medium px-2.5 py-1 rounded-full bg-white/80 text-slate-600">Belum dikerjakan</span>`;
 
         const gabCard = document.createElement('div');
-        gabCard.className = 'bg-[#FFF9E6] rounded-xl border-2 border-mustard p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs mt-4';
+        gabCard.className = 'bg-[#FFF9E6] rounded-xl border-2 border-mustard p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm mt-4';
         gabCard.innerHTML = `
           <div class="flex items-start gap-3.5">
             <div class="w-10 h-10 rounded-lg bg-mustard text-navy font-bold flex items-center justify-center shrink-0">
@@ -459,6 +461,12 @@
     }
 
     // 4. BUKA MATERI (MENDUKUNG PDF, VIDEO, ATAU KEDUANYA)
+    function openMateriByIndex(idx) {
+      const mat = state.materiList[idx];
+      if (!mat) return;
+      openMateri({ ...mat, kategori: `M${mat.Urutan}` });
+    }
+
     function openMateri(mat) {
       state.activeMateri = mat;
       const hasVideo = mat.URL_Video && String(mat.URL_Video).trim() !== '';
@@ -531,7 +539,7 @@
         state.activeSoal.forEach((s, idx) => {
           const opsis = ['A', 'B', 'C', 'D', 'E'].filter(k => s[`Opsi_${k}`] !== undefined && String(s[`Opsi_${k}`]).trim() !== '');
           const card = document.createElement('div');
-          card.className = 'bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3';
+          card.className = 'bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3';
           card.innerHTML = `
             <div class="flex gap-3">
               <span class="font-bold text-navy shrink-0">${idx + 1}.</span>
@@ -603,16 +611,16 @@
         document.getElementById('resultScore').textContent = data.skor;
         document.getElementById('resultSummary').textContent = `Benar ${data.benar} dari ${data.totalSoal} soal • Batas tuntas: ${data.batasTuntas}`;
 
-        // Render pembahasan
+        // Render pembahasan (mendukung Enter / pindah baris)
         const revBox = document.getElementById('reviewContainer');
         revBox.innerHTML = '';
         data.review.forEach((r, idx) => {
           const soalAsli = state.activeSoal.find(s => s.ID_Soal === r.ID_Soal) || {};
           const el = document.createElement('div');
-          el.className = `bg-white rounded-xl border p-4 shadow-xs ${r.isCorrect ? 'border-green-200' : 'border-red-200'}`;
+          el.className = `bg-white rounded-xl border p-4 shadow-sm ${r.isCorrect ? 'border-green-200' : 'border-red-200'}`;
           el.innerHTML = `
             <div class="flex items-start justify-between gap-3">
-              <p class="text-sm font-semibold text-slate-800">${idx + 1}. ${esc(soalAsli.Pertanyaan || r.ID_Soal)}</p>
+              <p class="text-sm font-semibold text-slate-800 whitespace-pre-line">${idx + 1}. ${esc(soalAsli.Pertanyaan || r.ID_Soal)}</p>
               <span class="text-xs font-bold px-2 py-0.5 rounded shrink-0 ${r.isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
                 ${r.isCorrect ? 'Benar' : 'Salah'}
               </span>
@@ -621,7 +629,7 @@
               <span>Jawaban Anda: <strong>${esc(r.jawabanSiswa)}</strong></span>
               <span>Kunci Jawaban: <strong class="text-navy">${esc(r.kunci)}</strong></span>
             </div>
-            ${r.pembahasan ? `<div class="mt-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong>Pembahasan:</strong> ${esc(r.pembahasan)}</div>` : ''}
+            ${r.pembahasan ? `<div class="mt-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong class="block mb-1 text-navy">Pembahasan:</strong><div class="whitespace-pre-line leading-relaxed">${esc(r.pembahasan)}</div></div>` : ''}
           `;
           revBox.appendChild(el);
         });
