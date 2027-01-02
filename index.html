@@ -158,7 +158,7 @@
             <h2 id="materiTitle" class="text-lg sm:text-xl font-bold text-navy"></h2>
             <p id="materiDesc" class="text-sm text-slate-500 mt-0.5"></p>
           </div>
-          <button onclick="startQuiz(state.activeMateri.kategori)"
+          <button id="btnMateriQuiz"
             class="bg-mustard hover:opacity-90 text-navy font-bold px-5 py-2.5 rounded-lg text-sm transition shrink-0 cursor-pointer">
             Mulai Latihan Soal →
           </button>
@@ -225,6 +225,10 @@
           <button id="btnRetryQuiz" onclick="startQuiz(state.activeKategori)"
             class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold px-5 py-2.5 rounded-lg text-sm cursor-pointer">
             Ulangi Latihan
+          </button>
+          <button id="btnUnlockSolution" onclick="confirmUnlockSolution()"
+            class="hidden bg-mustard hover:opacity-90 text-navy font-bold px-5 py-2.5 rounded-lg text-sm cursor-pointer">
+            Cukup & Lihat Pembahasan
           </button>
         </div>
       </div>
@@ -301,7 +305,7 @@
       return url;
     }
 
-    // Helper: Render layar Hasil & Pembahasan (dipakai bersama oleh submitQuiz & openReview)
+    // Helper: Render layar Hasil & Pembahasan
     function renderResultScreen(data, isHistory = false) {
       const isTuntas = String(data.statusTuntas).toUpperCase() === 'TUNTAS';
       const badge = document.getElementById('resultStatusBadge');
@@ -311,8 +315,35 @@
       document.getElementById('resultSummary').textContent =
         `Benar ${data.benar} dari ${data.totalSoal} soal • Batas tuntas: ${data.batasTuntas}` + (isHistory ? ' (Riwayat Terakhir)' : '');
 
+      const canView = Boolean(data.canViewSolution);
+      const btnRetry = document.getElementById('btnRetryQuiz');
+      const btnUnlock = document.getElementById('btnUnlockSolution');
+
+      if (canView) {
+        btnRetry.classList.add('hidden');
+        btnUnlock.classList.add('hidden');
+      } else {
+        btnRetry.classList.remove('hidden');
+        btnUnlock.classList.remove('hidden');
+      }
+
       const revBox = document.getElementById('reviewContainer');
       revBox.innerHTML = '';
+
+      if (!canView) {
+        const sisa = Math.max(0, MAX_ATTEMPTS - (data.attempts || 0));
+        revBox.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 text-center space-y-2">
+            <p class="font-bold text-amber-900 text-sm">Kunci Jawaban & Pembahasan Masih Disembunyikan</p>
+            <p class="text-xs text-amber-800">
+              Anda masih memiliki <strong>${sisa} kali kesempatan</strong> untuk memperbaiki nilai.
+              Kunci jawaban dan pembahasan akan otomatis terbuka setelah <strong>${MAX_ATTEMPTS} kali percobaan</strong>
+              atau jika Anda menekan tombol <strong>"Cukup & Lihat Pembahasan"</strong> di atas (kesempatan mengulang akan ditutup permanen).
+            </p>
+          </div>
+        `;
+      }
+
       data.review.forEach((r, idx) => {
         const soalAsli = state.activeSoal.find(s => s.ID_Soal === r.ID_Soal) || {};
         const teksPertanyaan = r.Pertanyaan || soalAsli.Pertanyaan || r.ID_Soal;
@@ -327,9 +358,9 @@
           </div>
           <div class="text-xs text-slate-600 mt-2 flex flex-wrap gap-4">
             <span>Jawaban Anda: <strong>${esc(r.jawabanSiswa)}</strong></span>
-            <span>Kunci Jawaban: <strong class="text-navy">${esc(r.kunci)}</strong></span>
+            ${canView ? `<span>Kunci Jawaban: <strong class="text-navy">${esc(r.kunci)}</strong></span>` : `<span class="text-slate-400 italic">Kunci jawaban tersembunyi</span>`}
           </div>
-          ${r.pembahasan ? `<div class="mt-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong class="block mb-1 text-navy">Pembahasan:</strong><div class="whitespace-pre-line leading-relaxed">${esc(r.pembahasan)}</div></div>` : ''}
+          ${canView && r.pembahasan ? `<div class="mt-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong class="block mb-1 text-navy">Pembahasan:</strong><div class="whitespace-pre-line leading-relaxed">${esc(r.pembahasan)}</div></div>` : ''}
         `;
         revBox.appendChild(el);
       });
@@ -443,14 +474,12 @@
 
         state.mapelList = json.data || [];
 
-        // Render progres keseluruhan LMS
         if (json.summary) {
           document.getElementById('overallPercentText').textContent = `${json.summary.persen}%`;
           document.getElementById('overallCountText').textContent = `${json.summary.totalSelesai}/${json.summary.totalItem} Selesai`;
           document.getElementById('overallProgressBar').style.width = `${json.summary.persen}%`;
         }
 
-        // Render riwayat durasi login
         if (json.durasi) {
           document.getElementById('totalDurasiText').textContent = json.durasi.totalMenit;
           const logBox = document.getElementById('riwayatLoginList');
@@ -531,12 +560,17 @@
           const prog = state.activeProgres[kat];
           const isTuntas = prog && String(prog.status).toUpperCase() === 'TUNTAS';
           const attempts = prog ? prog.attempts : 0;
-          const sisa = Math.max(0, MAX_ATTEMPTS - attempts);
+          const isLocked = prog ? Boolean(prog.isLocked) : false;
+          const sisa = isLocked ? 0 : Math.max(0, MAX_ATTEMPTS - attempts);
+
+          const labelKesempatan = isLocked
+            ? `Selesai / Terkunci (${attempts}/${MAX_ATTEMPTS})`
+            : `Kesempatan: ${attempts}/${MAX_ATTEMPTS} ${sisa === 0 ? '(Habis)' : `(Sisa ${sisa})`}`;
 
           const badgeHtml = prog
             ? `<div class="flex flex-col items-end gap-0.5">
                  <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isTuntas ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${esc(prog.status)} • Nilai Tertinggi: ${prog.skor}</span>
-                 <span class="text-[11px] text-slate-500">Kesempatan: ${attempts}/${MAX_ATTEMPTS} ${sisa === 0 ? '(Habis)' : `(Sisa ${sisa})`}</span>
+                 <span class="text-[11px] text-slate-500">${labelKesempatan}</span>
                </div>`
             : `<div class="flex flex-col items-end gap-0.5">
                  <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Belum dikerjakan</span>
@@ -579,12 +613,17 @@
         const progGab = state.activeProgres['GABUNGAN'];
         const isGabTuntas = progGab && String(progGab.status).toUpperCase() === 'TUNTAS';
         const attGab = progGab ? progGab.attempts : 0;
-        const sisaGab = Math.max(0, MAX_ATTEMPTS - attGab);
+        const isGabLocked = progGab ? Boolean(progGab.isLocked) : false;
+        const sisaGab = isGabLocked ? 0 : Math.max(0, MAX_ATTEMPTS - attGab);
+
+        const labelGab = isGabLocked
+          ? `Selesai / Terkunci (${attGab}/${MAX_ATTEMPTS})`
+          : `Kesempatan: ${attGab}/${MAX_ATTEMPTS} ${sisaGab === 0 ? '(Habis)' : `(Sisa ${sisaGab})`}`;
 
         const badgeGab = progGab
           ? `<div class="flex flex-col items-end gap-0.5">
                <span class="text-xs font-bold px-2.5 py-1 rounded-full ${isGabTuntas ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${esc(progGab.status)} • Nilai Tertinggi: ${progGab.skor}</span>
-               <span class="text-[11px] text-slate-600">Kesempatan: ${attGab}/${MAX_ATTEMPTS} ${sisaGab === 0 ? '(Habis)' : `(Sisa ${sisaGab})`}</span>
+               <span class="text-[11px] text-slate-600">${labelGab}</span>
              </div>`
           : `<div class="flex flex-col items-end gap-0.5">
                <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-white/80 text-slate-600">Belum dikerjakan</span>
@@ -610,9 +649,9 @@
                 class="bg-white border border-mustard hover:bg-amber-50 text-navy text-sm font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
                 Review
               </button>` : ''}
-            <button onclick="startQuiz('GABUNGAN')" ${sisaGab === 0 ? 'disabled' : ''}
-              class="text-sm font-bold px-4 py-2 rounded-lg transition ${sisaGab === 0 ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-mustard hover:opacity-90 text-navy cursor-pointer'}">
-              ${sisaGab === 0 ? 'Kesempatan Habis' : 'Mulai Ujian'}
+            <button onclick="startQuiz('GABUNGAN')" ${isGabLocked || sisaGab === 0 ? 'disabled' : ''}
+              class="text-sm font-bold px-4 py-2 rounded-lg transition ${isGabLocked || sisaGab === 0 ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-mustard hover:opacity-90 text-navy cursor-pointer'}">
+              ${isGabLocked ? 'Selesai (Terkunci)' : (sisaGab === 0 ? 'Kesempatan Habis' : 'Mulai Ujian')}
             </button>
           </div>
         `;
@@ -626,7 +665,7 @@
       }
     }
 
-    // 4. BUKA MATERI (MENDUKUNG PDF, VIDEO, ATAU KEDUANYA)
+    // 4. BUKA MATERI (MENDUKUNG PDF, VIDEO, ATAU KEDUANYA + SYNC TOMBOL TERKUNCI)
     function openMateriByIndex(idx) {
       const mat = state.materiList[idx];
       if (!mat) return;
@@ -646,6 +685,21 @@
       document.getElementById('materiBadge').textContent = `Materi ${mat.Urutan} • ${labelMedia}`;
       document.getElementById('materiTitle').textContent = mat.Judul_Materi;
       document.getElementById('materiDesc').textContent = mat.Deskripsi || '';
+
+      // Sinkronkan tombol di pojok kanan atas halaman materi
+      const katUpper = String(mat.kategori).toUpperCase();
+      const prog = state.activeProgres && state.activeProgres[katUpper];
+      const terkunci = prog && (prog.attempts >= MAX_ATTEMPTS || prog.isLocked);
+      const btnQuiz = document.getElementById('btnMateriQuiz');
+      if (btnQuiz) {
+        if (terkunci) {
+          btnQuiz.textContent = 'Lihat Review →';
+          btnQuiz.onclick = () => openReview(katUpper);
+        } else {
+          btnQuiz.textContent = 'Mulai Latihan Soal →';
+          btnQuiz.onclick = () => startQuiz(katUpper);
+        }
+      }
 
       const videoWrap = document.getElementById('videoWrapper');
       const videoFrame = document.getElementById('videoFrame');
@@ -672,12 +726,12 @@
       showView('viewMateri');
     }
 
-    // 5. MULAI KUIS (DENGAN CEK BATAS 3X KESEMPATAN)
+    // 5. MULAI KUIS (DENGAN CEK BATAS 3X KESEMPATAN & STATUS TERKUNCI)
     async function startQuiz(kategori) {
       const katUpper = String(kategori).toUpperCase();
       const prog = state.activeProgres && state.activeProgres[katUpper];
-      if (prog && prog.attempts >= MAX_ATTEMPTS) {
-        alert(`Kesempatan Anda untuk menjawab latihan ini sudah habis (${MAX_ATTEMPTS}/${MAX_ATTEMPTS}). Anda tetap bisa melihat Review jawaban sebelumnya.`);
+      if (prog && (prog.attempts >= MAX_ATTEMPTS || prog.isLocked)) {
+        alert('Latihan ini sudah terkunci karena Anda telah menyatakan cukup atau kesempatan telah habis (3/3). Anda tetap dapat melihat Review.');
         return;
       }
 
@@ -772,16 +826,16 @@
         const data = await res.json();
         if (data.status !== 'success') throw new Error(data.message);
 
-        // Perbarui state percobaan secara lokal agar tombol Ulangi langsung sinkron
         const prev = state.activeProgres[state.activeKategori];
         if (!prev) {
           state.activeProgres[state.activeKategori] = {
             skor: data.skor,
             status: data.statusTuntas,
-            attempts: 1
+            attempts: data.attempts || 1,
+            isLocked: false
           };
         } else {
-          prev.attempts += 1;
+          prev.attempts = data.attempts || (prev.attempts + 1);
           if (data.skor > prev.skor) {
             prev.skor = data.skor;
             prev.status = data.statusTuntas;
@@ -807,6 +861,37 @@
         if (data.status !== 'success') throw new Error(data.message);
 
         renderResultScreen(data, true);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 8. KONFIRMASI "CUKUP DENGAN NILAINYA & LIHAT PEMBAHASAN" (KUNCI PERMANEN)
+    async function confirmUnlockSolution() {
+      const yakin = confirm('Apakah Anda sudah cukup dengan nilai saat ini? Setelah melihat kunci jawaban & pembahasan, kesempatan untuk mengulang latihan ini akan ditutup permanen.');
+      if (!yakin) return;
+
+      setLoading(true, 'Membuka kunci jawaban & pembahasan...');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'kunciLatihan',
+            idSiswa: state.user.ID_Siswa,
+            idMapel: state.activeMapel.ID_Mapel,
+            kategori: state.activeKategori
+          })
+        });
+        const lockRes = await res.json();
+        if (lockRes.status !== 'success') throw new Error(lockRes.message);
+
+        if (state.activeProgres[state.activeKategori]) {
+          state.activeProgres[state.activeKategori].isLocked = true;
+        }
+        await openReview(state.activeKategori);
       } catch (err) {
         alert('Error: ' + err.message);
       } finally {
