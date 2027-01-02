@@ -19,7 +19,6 @@
     .bg-mustard { background-color: var(--mustard); }
     .text-mustard { color: var(--mustard); }
     .border-mustard { border-color: var(--mustard); }
-    /* Loader */
     .spinner {
       border: 3px solid rgba(27, 54, 93, 0.15);
       border-top-color: #1B365D;
@@ -35,7 +34,7 @@
 
   <!-- HEADER -->
   <header class="bg-navy text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <img src="logo.png" alt="Logo LMS" class="w-10 h-10 rounded-lg bg-white p-0.5 object-contain shrink-0" />
         <div>
@@ -65,7 +64,7 @@
   </div>
 
   <!-- MAIN CONTAINER -->
-  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 pb-20 flex-1">
 
     <!-- 1. LAYAR LOGIN -->
     <section id="viewLogin" class="max-w-md mx-auto mt-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
@@ -136,6 +135,7 @@
         <p id="durasiEmptyMsg" class="hidden text-center text-xs text-slate-400 py-8">Belum ada data durasi harian tersimpan.</p>
       </div>
 
+      <!-- PILIHAN MATA PELAJARAN -->
       <div id="mapelGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -189,27 +189,94 @@
       </div>
     </section>
 
-    <!-- 5. LAYAR KUIS / LATIHAN SOAL -->
-    <section id="viewQuiz" class="hidden space-y-5">
-      <div class="flex items-center justify-between">
-        <button onclick="openMapel(state.activeMapel.ID_Mapel)" class="text-sm font-medium text-navy hover:underline cursor-pointer">
+    <!-- 5. LAYAR KUIS / LATIHAN SOAL (DUA PANEL + COUNTDOWN + NAVIGASI) -->
+    <section id="viewQuiz" class="hidden space-y-4">
+      <!-- Bar Atas: Kembali & Countdown Timer -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="cancelQuiz()" class="text-sm font-medium text-navy hover:underline cursor-pointer">
           ← Batal & Kembali
         </button>
-        <span id="quizProgressBadge" class="text-xs font-semibold bg-slate-200 text-slate-700 px-3 py-1 rounded-full"></span>
+        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3.5 py-1.5 shadow-sm">
+          <span class="text-xs font-medium text-slate-500">Sisa Waktu:</span>
+          <span id="quizCountdown" class="text-base font-bold text-red-600 tabular-nums">00:00</span>
+        </div>
       </div>
 
-      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-        <h2 id="quizHeaderTitle" class="text-lg font-bold text-navy"></h2>
-        <p class="text-sm text-slate-500">Pilih salah satu jawaban yang paling tepat, lalu klik Kirim Jawaban di bagian bawah.</p>
-      </div>
+      <!-- Layout Dua Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- PANEL KIRI: Soal Aktif -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <h2 id="quizActiveNumberTitle" class="text-lg font-bold text-slate-900">Nomor 1 (1/1)</h2>
+            <span id="quizCategoryPill" class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100"></span>
+          </div>
 
-      <form id="quizForm" class="space-y-4"></form>
+          <div id="quizEmptyState" class="hidden text-center text-slate-500 py-8 text-sm">
+            Belum ada soal untuk kategori ini di Bank_Soal.
+          </div>
 
-      <div class="flex justify-end pt-2">
-        <button type="button" onclick="submitQuiz()"
-          class="bg-navy hover:opacity-95 text-white font-bold px-8 py-3 rounded-lg shadow-sm transition cursor-pointer">
-          Kirim Jawaban & Lihat Skor
-        </button>
+          <div id="quizQuestionArea" class="space-y-4">
+            <div id="quizImageWrap" class="hidden">
+              <img id="quizImage" src="" alt="Gambar soal" class="max-h-64 rounded-lg border border-slate-200 object-contain" />
+            </div>
+            <p id="quizQuestionText" class="text-base text-slate-800 whitespace-pre-line leading-relaxed"></p>
+            <div id="quizOptionsContainer" class="space-y-3 pt-1"></div>
+          </div>
+
+          <!-- Tombol Navigasi Bawah Soal -->
+          <div id="quizNavControls" class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <button type="button" id="btnPrevQ" onclick="navigateQuestion(-1)"
+              class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              ← Sebelumnya
+            </button>
+
+            <label class="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm font-semibold cursor-pointer select-none">
+              <input type="checkbox" id="chkDoubtful" onchange="toggleDoubtful()" class="w-4 h-4 accent-amber-500 cursor-pointer" />
+              Ragu-Ragu
+            </label>
+
+            <button type="button" id="btnNextQ" onclick="navigateQuestion(1)"
+              class="px-4 py-2 rounded-lg bg-navy text-white text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              Selanjutnya →
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL KANAN: Navigasi & Status Soal -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
+          <h3 class="text-base font-bold text-slate-900">Navigasi & Status Soal</h3>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-0.5">
+            <div id="navUserName" class="font-bold text-slate-900 text-sm"></div>
+            <div id="navMapelInfo" class="text-slate-600"></div>
+            <div id="navUserClass" class="text-slate-500"></div>
+          </div>
+
+          <!-- Legenda & Hitungan -->
+          <div class="space-y-1.5 text-xs text-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-green-600 inline-block"></span>
+              <span>Sudah Dijawab ( <strong id="countAnswered">0</strong> )</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-amber-500 inline-block"></span>
+              <span>Ragu-Ragu ( <strong id="countDoubtful">0</strong> )</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-white border border-slate-300 inline-block"></span>
+              <span>Belum Dijawab ( <strong id="countUnanswered">0</strong> )</span>
+            </div>
+          </div>
+
+          <!-- Grid Nomor Soal -->
+          <div id="quizNumberGrid" class="grid grid-cols-4 gap-2 pt-1"></div>
+
+          <!-- Tombol Kirim Jawaban -->
+          <button type="button" onclick="submitQuiz(false)"
+            class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl shadow-sm transition cursor-pointer">
+            Kirim Jawaban
+          </button>
+        </aside>
       </div>
     </section>
 
@@ -295,9 +362,22 @@
 
   </main>
 
-  <footer class="text-center text-xs text-slate-400 py-5">
+  <footer class="text-center text-xs text-slate-400 py-5 pb-16">
     LMS Multi-Mapel • Berbasis Google Sheets & Apps Script
   </footer>
+
+  <!-- TAB / BAR JAM ONLINE HARI INI (UPDATE PER DETIK + DETEKSI APLIKASI LAIN) -->
+  <div id="dailyDurationBar" class="hidden fixed bottom-0 inset-x-0 bg-[#1B2430] text-white border-t border-white/10 shadow-lg z-40">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs">
+      <div class="font-semibold tracking-wide">
+        <span>Jam Online Hari ini : </span>
+        <span id="dailyDurationLive" class="text-[#E5A922] tabular-nums">00:00:00</span>
+      </div>
+      <div class="text-slate-300 font-medium">
+        LMS Multi-Mapel © 2027
+      </div>
+    </div>
+  </div>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbydqg_hFM0-VSM7xQTgHn3-3ROPP9hc8R-xU1dmaVI_qd2m1ZYNX_Xq1ob15xszZsE/exec';
@@ -312,7 +392,18 @@
       activeMateri: null,
       activeKategori: null,
       activeSoal: [],
-      durasiChart: null
+      durasiChart: null,
+      // State Kuis Dua Panel & Timer
+      quizAnswers: {},
+      quizDoubtful: {},
+      currentQIndex: 0,
+      quizTimerInterval: null,
+      quizRemainingSeconds: 0,
+      // State Durasi Harian Live & Deteksi Fokus Tab
+      todayBaseSeconds: 0,
+      sessionActiveSeconds: 0,
+      isWindowFocused: true,
+      dailyTimerInterval: null
     };
 
     function setLoading(show, text = 'Memuat data...') {
@@ -326,6 +417,9 @@
         const pf = document.getElementById('pdfFrame');
         if (vf) vf.src = '';
         if (pf) pf.src = '';
+      }
+      if (viewId !== 'viewQuiz') {
+        stopQuizTimer();
       }
 
       ['viewLogin', 'viewDashboard', 'viewPaket', 'viewMateri', 'viewQuiz', 'viewResult', 'viewAdmin'].forEach(id => {
@@ -351,6 +445,129 @@
         return url.replace('/view', '/preview').split('?')[0];
       }
       return url;
+    }
+
+    // Format detik ke HH:MM:SS
+    function formatHMS(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    // Format detik ke MM:SS
+    function formatCountdown(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Tanggal hari ini dalam format dd/MM/yyyy
+    function getTodayDDMMYYYY() {
+      const now = new Date();
+      const d = String(now.getDate()).padStart(2, '0');
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const y = now.getFullYear();
+      return `${d}/${m}/${y}`;
+    }
+
+    // Listener otomatis: berhenti saat pindah tab atau membuka aplikasi lain
+    document.addEventListener('visibilitychange', () => {
+      state.isWindowFocused = !document.hidden;
+      updateDailyBarText();
+    });
+    window.addEventListener('blur', () => {
+      state.isWindowFocused = false;
+      updateDailyBarText();
+    });
+    window.addEventListener('focus', () => {
+      if (!document.hidden) {
+        state.isWindowFocused = true;
+        updateDailyBarText();
+      }
+    });
+
+    function updateDailyBarText() {
+      const el = document.getElementById('dailyDurationLive');
+      if (!el) return;
+      if (!state.isWindowFocused || document.hidden) {
+        el.textContent = 'Timer Berhenti (Anda sedang membuka Aplikasi Lain).';
+        el.classList.remove('text-[#E5A922]', 'tabular-nums');
+        el.classList.add('text-white');
+      } else {
+        const totalTodaySec = state.todayBaseSeconds + state.sessionActiveSeconds;
+        el.textContent = formatHMS(totalTodaySec);
+        el.classList.add('text-[#E5A922]', 'tabular-nums');
+        el.classList.remove('text-white');
+      }
+    }
+
+    // Mulai / update live timer durasi hari ini di tab bawah
+    function startDailyDurationTicker() {
+      const bar = document.getElementById('dailyDurationBar');
+      if (!state.user) {
+        bar.classList.add('hidden');
+        if (state.dailyTimerInterval) {
+          clearInterval(state.dailyTimerInterval);
+          state.dailyTimerInterval = null;
+        }
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      if (state.dailyTimerInterval) clearInterval(state.dailyTimerInterval);
+
+      updateDailyBarText();
+      state.dailyTimerInterval = setInterval(() => {
+        if (state.isWindowFocused && !document.hidden) {
+          state.sessionActiveSeconds += 1;
+        }
+        updateDailyBarText();
+      }, 1000);
+    }
+
+    // Hitung batas waktu kuis (dalam menit) berdasarkan jumlah soal
+    function getQuizDurationMinutes(jumlahSoal) {
+      if (jumlahSoal <= 5) return 10;
+      if (jumlahSoal <= 10) return 20;
+      if (jumlahSoal <= 15) return 25;
+      if (jumlahSoal <= 20) return 30;
+      return 50; // 21-30 soal (atau lebih)
+    }
+
+    function stopQuizTimer() {
+      if (state.quizTimerInterval) {
+        clearInterval(state.quizTimerInterval);
+        state.quizTimerInterval = null;
+      }
+    }
+
+    function startQuizTimer(minutes) {
+      stopQuizTimer();
+      state.quizRemainingSeconds = Math.max(1, Math.round(minutes * 60));
+      const el = document.getElementById('quizCountdown');
+
+      const updateDisplay = () => {
+        el.textContent = formatCountdown(state.quizRemainingSeconds);
+        if (state.quizRemainingSeconds <= 60) {
+          el.classList.add('animate-pulse');
+        } else {
+          el.classList.remove('animate-pulse');
+        }
+      };
+
+      updateDisplay();
+      state.quizTimerInterval = setInterval(() => {
+        state.quizRemainingSeconds -= 1;
+        updateDisplay();
+        if (state.quizRemainingSeconds <= 0) {
+          stopQuizTimer();
+          alert('Waktu pengerjaan telah habis! Jawaban Anda akan dikirim secara otomatis.');
+          submitQuiz(true);
+        }
+      }, 1000);
     }
 
     function renderDurasiLineChart(harianList) {
@@ -411,12 +628,7 @@
           scales: {
             y: {
               beginAtZero: true,
-              title: {
-                display: true,
-                text: 'Menit',
-                color: '#64748B',
-                font: { size: 11 }
-              },
+              title: { display: true, text: 'Menit', color: '#64748B', font: { size: 11 } },
               ticks: { color: '#64748B', font: { size: 11 } },
               grid: { color: 'rgba(148, 163, 184, 0.15)' }
             },
@@ -497,6 +709,7 @@
           localStorage.setItem('lms_login_time', new Date().toISOString());
         }
         updateHeaderUser();
+        startDailyDurationTicker();
         showDashboard();
       } else {
         showView('viewLogin');
@@ -539,9 +752,11 @@
         const data = await res.json();
         if (data.status === 'success') {
           state.user = data.user;
+          state.sessionActiveSeconds = 0;
           localStorage.setItem('lms_user', JSON.stringify(state.user));
           localStorage.setItem('lms_login_time', new Date().toISOString());
           updateHeaderUser();
+          startDailyDurationTicker();
           await showDashboard();
         } else {
           errBox.textContent = data.message || 'Gagal masuk.';
@@ -556,11 +771,12 @@
     });
 
     async function logout() {
+      stopQuizTimer();
       const loginTimeStr = localStorage.getItem('lms_login_time');
       if (state.user && loginTimeStr) {
         const loginDate = new Date(loginTimeStr);
         const logoutDate = new Date();
-        const durasiMenit = Math.round(((logoutDate - loginDate) / 60000) * 10) / 10;
+        const durasiMenit = Math.round((state.sessionActiveSeconds / 60) * 10) / 10;
 
         setLoading(true, 'Menyimpan durasi belajar...');
         try {
@@ -586,7 +802,10 @@
       localStorage.removeItem('lms_user');
       localStorage.removeItem('lms_login_time');
       state.user = null;
+      state.todayBaseSeconds = 0;
+      state.sessionActiveSeconds = 0;
       updateHeaderUser();
+      startDailyDurationTicker();
       showView('viewLogin');
     }
 
@@ -607,9 +826,16 @@
 
         if (json.durasi) {
           document.getElementById('totalDurasiText').textContent = json.durasi.totalMenit;
-          renderDurasiLineChart(json.durasi.harian || []);
+          const harian = json.durasi.harian || [];
+          renderDurasiLineChart(harian);
+
+          const todayKey = getTodayDDMMYYYY();
+          const todayObj = harian.find(d => d.tanggal === todayKey);
+          state.todayBaseSeconds = todayObj ? Number(todayObj.totalMenit || 0) * 60 : 0;
+          startDailyDurationTicker();
         } else {
           renderDurasiLineChart([]);
+          state.todayBaseSeconds = 0;
         }
 
         const grid = document.getElementById('mapelGrid');
@@ -838,6 +1064,7 @@
       showView('viewMateri');
     }
 
+    // 5. MULAI KUIS (DUA PANEL + COUNTDOWN OTOMATIS)
     async function startQuiz(kategori) {
       const katUpper = String(kategori).toUpperCase();
       const prog = state.activeProgres && state.activeProgres[katUpper];
@@ -847,10 +1074,18 @@
       }
 
       state.activeKategori = katUpper;
-      const titleMap = katUpper === 'GABUNGAN'
-        ? `Latihan Gabungan (Materi 1–4) - ${state.activeMapel.Nama_Mapel}`
-        : `Latihan Soal Materi ${katUpper.replace('M','')} - ${state.activeMapel.Nama_Mapel}`;
-      document.getElementById('quizHeaderTitle').textContent = titleMap;
+      state.quizAnswers = {};
+      state.quizDoubtful = {};
+      state.currentQIndex = 0;
+
+      const labelKategori = katUpper === 'GABUNGAN'
+        ? 'Latihan Gabungan (Materi 1–4)'
+        : `Materi ${katUpper.replace('M', '')}`;
+
+      document.getElementById('quizCategoryPill').textContent = `${state.activeMapel.Nama_Mapel} • ${labelKategori}`;
+      document.getElementById('navUserName').textContent = state.user.Nama_Lengkap;
+      document.getElementById('navMapelInfo').textContent = `${state.activeMapel.Nama_Mapel} — ${labelKategori}`;
+      document.getElementById('navUserClass').textContent = `Kelas ${state.user.Kelas} • ${state.user.ID_Siswa}`;
 
       setLoading(true, 'Menyiapkan soal...');
       try {
@@ -859,40 +1094,26 @@
         if (json.status !== 'success') throw new Error(json.message);
 
         state.activeSoal = json.data || [];
-        const form = document.getElementById('quizForm');
-        form.innerHTML = '';
 
-        if (state.activeSoal.length === 0) {
-          form.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-500 border border-slate-200">Belum ada soal untuk kategori ini di Bank_Soal.</div>`;
+        const isEmpty = state.activeSoal.length === 0;
+        document.getElementById('quizEmptyState').classList.toggle('hidden', !isEmpty);
+        document.getElementById('quizQuestionArea').classList.toggle('hidden', isEmpty);
+        document.getElementById('quizNavControls').classList.toggle('hidden', isEmpty);
+
+        if (isEmpty) {
+          stopQuizTimer();
+          document.getElementById('quizCountdown').textContent = '--:--';
+          document.getElementById('quizActiveNumberTitle').textContent = 'Tidak Ada Soal';
+          document.getElementById('quizNumberGrid').innerHTML = '';
+          updateNavCounters();
           showView('viewQuiz');
           return;
         }
 
-        document.getElementById('quizProgressBadge').textContent = `Total: ${state.activeSoal.length} Soal`;
-
-        state.activeSoal.forEach((s, idx) => {
-          const opsis = ['A', 'B', 'C', 'D', 'E'].filter(k => s[`Opsi_${k}`] !== undefined && String(s[`Opsi_${k}`]).trim() !== '');
-          const card = document.createElement('div');
-          card.className = 'bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3';
-          card.innerHTML = `
-            <div class="flex gap-3">
-              <span class="font-bold text-navy shrink-0">${idx + 1}.</span>
-              <div class="space-y-2.5 flex-1">
-                ${s.URL_Gambar ? `<img src="${esc(s.URL_Gambar)}" alt="Gambar soal" class="max-h-60 rounded-lg border border-slate-200 object-contain" />` : ''}
-                <p class="font-medium text-slate-800 whitespace-pre-line">${esc(s.Pertanyaan)}</p>
-              </div>
-            </div>
-            <div class="space-y-2 pl-6">
-              ${opsis.map(k => `
-                <label class="flex items-start gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
-                  <input type="radio" name="q_${esc(s.ID_Soal)}" value="${k}" class="mt-0.5 accent-[#1B365D]" />
-                  <span class="text-sm text-slate-700"><strong class="text-navy mr-1">${k}.</strong> ${esc(s[`Opsi_${k}`])}</span>
-                </label>
-              `).join('')}
-            </div>
-          `;
-          form.appendChild(card);
-        });
+        renderCurrentQuestion();
+        renderQuizNavGrid();
+        const durasiMenit = getQuizDurationMinutes(state.activeSoal.length);
+        startQuizTimer(durasiMenit);
 
         showView('viewQuiz');
       } catch (err) {
@@ -902,24 +1123,146 @@
       }
     }
 
-    async function submitQuiz() {
-      if (state.activeSoal.length === 0) return;
+    function cancelQuiz() {
+      if (state.activeSoal.length > 0 && !confirm('Keluar dari latihan? Waktu dan jawaban yang belum dikirim tidak akan disimpan.')) {
+        return;
+      }
+      stopQuizTimer();
+      openMapel(state.activeMapel.ID_Mapel);
+    }
 
-      const jawaban = {};
-      let terjawab = 0;
+    function renderCurrentQuestion() {
+      const total = state.activeSoal.length;
+      if (total === 0) return;
+
+      const idx = state.currentQIndex;
+      const s = state.activeSoal[idx];
+
+      document.getElementById('quizActiveNumberTitle').textContent = `Nomor ${idx + 1} (${idx + 1}/${total})`;
+
+      const imgWrap = document.getElementById('quizImageWrap');
+      const imgEl = document.getElementById('quizImage');
+      if (s.URL_Gambar && String(s.URL_Gambar).trim() !== '') {
+        imgEl.src = s.URL_Gambar;
+        imgWrap.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgWrap.classList.add('hidden');
+      }
+
+      document.getElementById('quizQuestionText').textContent = s.Pertanyaan;
+
+      const opsis = ['A', 'B', 'C', 'D', 'E'].filter(k => s[`Opsi_${k}`] !== undefined && String(s[`Opsi_${k}`]).trim() !== '');
+      const selected = state.quizAnswers[s.ID_Soal] || '';
+      const container = document.getElementById('quizOptionsContainer');
+
+      container.innerHTML = opsis.map(k => {
+        const isChecked = selected === k;
+        return `
+          <button type="button" onclick="selectAnswer('${esc(s.ID_Soal)}', '${k}')"
+            class="w-full text-left flex items-center gap-4 p-4 rounded-xl border transition cursor-pointer ${isChecked ? 'border-[#1B365D] bg-blue-50/60 ring-1 ring-[#1B365D]' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${isChecked ? 'bg-navy text-white' : 'bg-slate-100 text-slate-700'}">
+              ${k}
+            </span>
+            <span class="text-sm sm:text-base text-slate-800">${esc(s[`Opsi_${k}`])}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('chkDoubtful').checked = Boolean(state.quizDoubtful[s.ID_Soal]);
+      document.getElementById('btnPrevQ').disabled = idx === 0;
+      document.getElementById('btnNextQ').disabled = idx === total - 1;
+    }
+
+    function selectAnswer(idSoal, opsi) {
+      state.quizAnswers[idSoal] = opsi;
+      renderCurrentQuestion();
+      renderQuizNavGrid();
+    }
+
+    function toggleDoubtful() {
+      const s = state.activeSoal[state.currentQIndex];
+      if (!s) return;
+      state.quizDoubtful[s.ID_Soal] = document.getElementById('chkDoubtful').checked;
+      renderQuizNavGrid();
+    }
+
+    function navigateQuestion(delta) {
+      const next = state.currentQIndex + delta;
+      if (next >= 0 && next < state.activeSoal.length) {
+        state.currentQIndex = next;
+        renderCurrentQuestion();
+        renderQuizNavGrid();
+      }
+    }
+
+    function goToQuestion(idx) {
+      if (idx >= 0 && idx < state.activeSoal.length) {
+        state.currentQIndex = idx;
+        renderCurrentQuestion();
+        renderQuizNavGrid();
+      }
+    }
+
+    function updateNavCounters() {
+      let answered = 0;
+      let doubtful = 0;
+      let unanswered = 0;
+
       state.activeSoal.forEach(s => {
-        const checked = document.querySelector(`input[name="q_${s.ID_Soal}"]:checked`);
-        if (checked) {
-          jawaban[s.ID_Soal] = checked.value;
-          terjawab++;
+        if (state.quizDoubtful[s.ID_Soal]) {
+          doubtful++;
+        } else if (state.quizAnswers[s.ID_Soal]) {
+          answered++;
+        } else {
+          unanswered++;
         }
       });
 
-      if (terjawab < state.activeSoal.length) {
+      document.getElementById('countAnswered').textContent = answered;
+      document.getElementById('countDoubtful').textContent = doubtful;
+      document.getElementById('countUnanswered').textContent = unanswered;
+    }
+
+    function renderQuizNavGrid() {
+      const grid = document.getElementById('quizNumberGrid');
+      grid.innerHTML = state.activeSoal.map((s, idx) => {
+        const isActive = idx === state.currentQIndex;
+        const isDoubt = Boolean(state.quizDoubtful[s.ID_Soal]);
+        const isAnswered = Boolean(state.quizAnswers[s.ID_Soal]);
+
+        let colorClass = 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50';
+        if (isDoubt) {
+          colorClass = 'bg-amber-500 border-amber-500 text-white';
+        } else if (isAnswered) {
+          colorClass = 'bg-green-600 border-green-600 text-white';
+        }
+
+        const activeRing = isActive ? 'ring-2 ring-blue-500 ring-offset-1 border-blue-600' : '';
+
+        return `
+          <button type="button" onclick="goToQuestion(${idx})"
+            class="h-11 rounded-lg border font-bold text-sm transition cursor-pointer ${colorClass} ${activeRing}">
+            ${idx + 1}
+          </button>
+        `;
+      }).join('');
+
+      updateNavCounters();
+    }
+
+    async function submitQuiz(isAuto = false) {
+      if (state.activeSoal.length === 0) return;
+
+      const jawaban = { ...state.quizAnswers };
+      const terjawab = state.activeSoal.filter(s => Boolean(jawaban[s.ID_Soal])).length;
+
+      if (!isAuto && terjawab < state.activeSoal.length) {
         const lanjut = confirm(`Baru ${terjawab} dari ${state.activeSoal.length} soal yang terjawab. Tetap kirim jawaban?`);
         if (!lanjut) return;
       }
 
+      stopQuizTimer();
       setLoading(true, 'Mengoreksi jawaban...');
       try {
         const res = await fetch(API_URL, {
