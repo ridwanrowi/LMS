@@ -249,7 +249,7 @@
     // =========================================================================
     // URL WEB APP (/exec) HASIL DEPLOY APPS SCRIPT ANDA
     // =========================================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbysmAEXSTxhd4tkR2hKtn8ppngA_wBP5T4O4qwkNnVtOwJG_tIwLiN6pwd4uNS-j5DH/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyQL_PKpcb_y4Y0efb0e2A0qSF54kObpXeemqFAzXNjuoMF51xHipKtN6qhbD4EeJhH/exec';
     const MAX_ATTEMPTS = 3;
 
     const state = {
@@ -313,7 +313,7 @@
       badge.className = `inline-block text-xs font-bold px-3.5 py-1 rounded-full ${isTuntas ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`;
       document.getElementById('resultScore').textContent = data.skor;
       document.getElementById('resultSummary').textContent =
-        `Benar ${data.benar} dari ${data.totalSoal} soal • Batas tuntas: ${data.batasTuntas}` + (isHistory ? ' (Riwayat Terakhir)' : '');
+        `Benar ${data.benar} dari ${data.totalSoal} soal • Batas tuntas: ${data.batasTuntas}` + (isHistory ? ' (Nilai Tertinggi)' : '');
 
       const canView = Boolean(data.canViewSolution);
       const btnRetry = document.getElementById('btnRetryQuiz');
@@ -595,7 +595,7 @@
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0 flex-wrap">
               ${badgeHtml}
-              ${prog ? `
+              ${prog && prog.attempts > 0 ? `
                 <button onclick="openReview('${kat}')"
                   class="bg-white border border-slate-300 hover:bg-slate-50 text-navy text-sm font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
                   Review
@@ -644,7 +644,7 @@
           </div>
           <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0 flex-wrap">
             ${badgeGab}
-            ${progGab ? `
+            ${progGab && progGab.attempts > 0 ? `
               <button onclick="openReview('GABUNGAN')"
                 class="bg-white border border-mustard hover:bg-amber-50 text-navy text-sm font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
                 Review
@@ -836,7 +836,7 @@
           };
         } else {
           prev.attempts = data.attempts || (prev.attempts + 1);
-          if (data.skor > prev.skor) {
+          if (data.skor >= prev.skor) {
             prev.skor = data.skor;
             prev.status = data.statusTuntas;
           }
@@ -850,7 +850,7 @@
       }
     }
 
-    // 7. LIHAT REVIEW JAWABAN TERAKHIR
+    // 7. LIHAT REVIEW JAWABAN (NILAI TERTINGGI, JIKA SERI AMBIL TERAKHIR)
     async function openReview(kategori) {
       state.activeKategori = String(kategori).toUpperCase();
       setLoading(true, 'Memuat review jawaban...');
