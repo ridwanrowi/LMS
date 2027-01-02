@@ -58,4 +58,581 @@
   <!-- GLOBAL LOADING OVERLAY -->
   <div id="loadingOverlay" class="hidden fixed inset-0 bg-white/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-3">
     <div class="spinner"></div>
-    <p id="loadingText" class="text-sm font-medium text-navy">Memuat data...</p
+    <p id="loadingText" class="text-sm font-medium text-navy">Memuat data...</p>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- 1. LAYAR LOGIN -->
+    <section id="viewLogin" class="max-w-md mx-auto mt-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="text-center mb-6">
+        <h2 class="text-xl font-bold text-navy">Masuk ke LMS</h2>
+        <p class="text-sm text-slate-500 mt-1">Gunakan ID Siswa dan PIN yang telah diberikan.</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">ID Siswa / NIS</label>
+          <input type="text" id="inputIdSiswa" required placeholder="Contoh: NIS-001"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/30 focus:border-[#1B365D]" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">PIN / Password</label>
+          <input type="password" id="inputPin" required placeholder="••••"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/30 focus:border-[#1B365D]" />
+        </div>
+        <div id="loginError" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3"></div>
+        <button type="submit"
+          class="w-full bg-navy hover:opacity-95 text-white font-semibold py-2.5 rounded-lg transition cursor-pointer">
+          Masuk Sekarang
+        </button>
+      </form>
+    </section>
+
+    <!-- 2. LAYAR DASHBOARD MATA PELAJARAN -->
+    <section id="viewDashboard" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-navy">Daftar Mata Pelajaran</h2>
+          <p class="text-sm text-slate-500">Pilih mata pelajaran untuk mulai mempelajari 4 materi & latihan soal.</p>
+        </div>
+      </div>
+      <div id="mapelGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 3. LAYAR PAKET MATERI (4 MATERI + 1 GABUNGAN) -->
+    <section id="viewPaket" class="hidden space-y-5">
+      <button onclick="showDashboard()" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
+        ← Kembali ke Daftar Mapel
+      </button>
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+        <h2 id="paketMapelTitle" class="text-xl font-bold text-navy"></h2>
+        <p id="paketMapelDesc" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+      <div id="materiList" class="space-y-3"></div>
+    </section>
+
+    <!-- 4. LAYAR BELAJAR (PDF / VIDEO / KEDUANYA) -->
+    <section id="viewMateri" class="hidden space-y-4">
+      <button onclick="openMapel(state.activeMapel.ID_Mapel)" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
+        ← Kembali ke Daftar Materi
+      </button>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <span id="materiBadge" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded bg-navy text-white mb-1"></span>
+            <h2 id="materiTitle" class="text-lg sm:text-xl font-bold text-navy"></h2>
+            <p id="materiDesc" class="text-sm text-slate-500 mt-0.5"></p>
+          </div>
+          <button onclick="startQuiz(state.activeMateri.kategori)"
+            class="bg-mustard hover:opacity-90 text-navy font-bold px-5 py-2.5 rounded-lg text-sm transition shrink-0 cursor-pointer">
+            Mulai Latihan Soal →
+          </button>
+        </div>
+
+        <!-- Container Video (tampil jika URL_Video diisi) -->
+        <div id="videoWrapper" class="hidden p-4 sm:p-5 border-b border-slate-100 space-y-2">
+          <h3 class="text-sm font-bold text-navy flex items-center gap-2">▶ Video Pembelajaran</h3>
+          <div class="bg-slate-900 w-full aspect-video rounded-lg overflow-hidden">
+            <iframe id="videoFrame" src="" class="w-full h-full border-0" allowfullscreen></iframe>
+          </div>
+        </div>
+
+        <!-- Container PDF (tampil jika URL_PDF diisi) -->
+        <div id="pdfWrapper" class="hidden p-4 sm:p-5 space-y-2">
+          <h3 class="text-sm font-bold text-navy flex items-center gap-2">📄 Modul / Materi PDF</h3>
+          <div class="bg-slate-100 w-full h-[550px] rounded-lg overflow-hidden border border-slate-200">
+            <iframe id="pdfFrame" src="" class="w-full h-full border-0"></iframe>
+          </div>
+        </div>
+
+        <!-- Pesan jika keduanya kosong -->
+        <div id="emptyMediaMsg" class="hidden p-8 text-center text-slate-500 text-sm">
+          Belum ada file PDF atau video yang ditambahkan untuk materi ini.
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. LAYAR KUIS / LATIHAN SOAL -->
+    <section id="viewQuiz" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <button onclick="openMapel(state.activeMapel.ID_Mapel)" class="text-sm font-medium text-navy hover:underline cursor-pointer">
+          ← Batal & Kembali
+        </button>
+        <span id="quizProgressBadge" class="text-xs font-semibold bg-slate-200 text-slate-700 px-3 py-1 rounded-full"></span>
+      </div>
+
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
+        <h2 id="quizHeaderTitle" class="text-lg font-bold text-navy"></h2>
+        <p class="text-sm text-slate-500">Pilih salah satu jawaban yang paling tepat, lalu klik Kirim Jawaban di bagian bawah.</p>
+      </div>
+
+      <form id="quizForm" class="space-y-4"></form>
+
+      <div class="flex justify-end pt-2">
+        <button type="button" onclick="submitQuiz()"
+          class="bg-navy hover:opacity-95 text-white font-bold px-8 py-3 rounded-lg shadow-sm transition cursor-pointer">
+          Kirim Jawaban & Lihat Skor
+        </button>
+      </div>
+    </section>
+
+    <!-- 6. LAYAR HASIL & PEMBAHASAN -->
+    <section id="viewResult" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs text-center space-y-3">
+        <div id="resultStatusBadge" class="inline-block text-xs font-bold px-3 py-1 rounded-full"></div>
+        <h2 class="text-2xl font-bold text-navy">Skor Anda: <span id="resultScore"></span></h2>
+        <p id="resultSummary" class="text-sm text-slate-600"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="openMapel(state.activeMapel.ID_Mapel)"
+            class="bg-navy text-white font-semibold px-5 py-2.5 rounded-lg text-sm cursor-pointer">
+            Kembali ke Daftar Materi
+          </button>
+          <button onclick="startQuiz(state.activeKategori)"
+            class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold px-5 py-2.5 rounded-lg text-sm cursor-pointer">
+            Ulangi Latihan
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="font-bold text-navy text-base">Pembahasan Jawaban</h3>
+        <div id="reviewContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-5">
+    LMS Multi-Mapel • Berbasis Google Sheets & Apps Script
+  </footer>
+
+  <script>
+    // =========================================================================
+    // GANTI DENGAN URL WEB APP (/exec) HASIL DEPLOY APPS SCRIPT ANDA
+    // =========================================================================
+    const API_URL = 'URL_WEB_APP_ANDA';
+
+    const state = {
+      user: JSON.parse(localStorage.getItem('lms_user') || 'null'),
+      mapelList: [],
+      activeMapel: null,
+      activeMateri: null,
+      activeKategori: null,
+      activeSoal: []
+    };
+
+    // Helper: Tampilkan / sembunyikan loading
+    function setLoading(show, text = 'Memuat data...') {
+      document.getElementById('loadingText').textContent = text;
+      document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+    }
+
+    // Helper: Pindah layar (SPA)
+    function showView(viewId) {
+      ['viewLogin', 'viewDashboard', 'viewPaket', 'viewMateri', 'viewQuiz', 'viewResult'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Helper: Escape HTML
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    // Helper: Format URL Media (Google Drive & YouTube otomatis embed)
+    function formatEmbedUrl(url, tipe) {
+      if (!url) return '';
+      if (String(tipe).toUpperCase() === 'VIDEO') {
+        const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/);
+        if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
+      }
+      if (String(tipe).toUpperCase() === 'PDF' && url.includes('drive.google.com')) {
+        return url.replace('/view', '/preview').split('?')[0];
+      }
+      return url;
+    }
+
+    // Inisialisasi
+    window.addEventListener('DOMContentLoaded', () => {
+      if (state.user) {
+        updateHeaderUser();
+        showDashboard();
+      } else {
+        showView('viewLogin');
+      }
+    });
+
+    function updateHeaderUser() {
+      const box = document.getElementById('userHeaderInfo');
+      if (state.user) {
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+        document.getElementById('userNameDisplay').textContent = state.user.Nama_Lengkap;
+        document.getElementById('userClassDisplay').textContent = `Kelas ${state.user.Kelas} • ${state.user.ID_Siswa}`;
+      } else {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }
+    }
+
+    // 1. LOGIN
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const idSiswa = document.getElementById('inputIdSiswa').value.trim();
+      const pin = document.getElementById('inputPin').value.trim();
+      const errBox = document.getElementById('loginError');
+      errBox.classList.add('hidden');
+
+      setLoading(true, 'Memverifikasi akun...');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', idSiswa, pin })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          state.user = data.user;
+          localStorage.setItem('lms_user', JSON.stringify(state.user));
+          updateHeaderUser();
+          await showDashboard();
+        } else {
+          errBox.textContent = data.message || 'Gagal masuk.';
+          errBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        errBox.textContent = 'Gagal terhubung ke server Apps Script. Pastikan API_URL sudah benar.';
+        errBox.classList.remove('hidden');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function logout() {
+      localStorage.removeItem('lms_user');
+      state.user = null;
+      updateHeaderUser();
+      showView('viewLogin');
+    }
+
+    // 2. DASHBOARD MATA PELAJARAN
+    async function showDashboard() {
+      setLoading(true, 'Memuat daftar mata pelajaran...');
+      try {
+        const res = await fetch(`${API_URL}?action=getDashboard&idSiswa=${encodeURIComponent(state.user.ID_Siswa)}`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+
+        state.mapelList = json.data || [];
+        const grid = document.getElementById('mapelGrid');
+        grid.innerHTML = '';
+
+        if (state.mapelList.length === 0) {
+          grid.innerHTML = `<p class="text-slate-500 col-span-full">Belum ada mata pelajaran aktif.</p>`;
+        } else {
+          state.mapelList.forEach(m => {
+            const pct = Math.round((m.selesaiCount / m.totalItem) * 100);
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-[#1B365D]/40 transition flex flex-col justify-between cursor-pointer';
+            card.onclick = () => openMapel(m.ID_Mapel);
+            card.innerHTML = `
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-navy">${esc(m.ID_Mapel)}</span>
+                  <span class="text-xs font-semibold text-slate-500">KKM: ${esc(m.Batas_Tuntas || 71)}</span>
+                </div>
+                <h3 class="text-lg font-bold text-navy">${esc(m.Nama_Mapel)}</h3>
+                <p class="text-sm text-slate-500 mt-1 line-clamp-2">${esc(m.Deskripsi || '')}</p>
+              </div>
+              <div class="mt-5">
+                <div class="flex justify-between text-xs font-medium mb-1.5">
+                  <span class="text-slate-600">Progres Belajar</span>
+                  <span class="text-navy font-bold">${m.selesaiCount}/${m.totalItem} Selesai (${pct}%)</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-mustard transition-all" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+            grid.appendChild(card);
+          });
+        }
+        showView('viewDashboard');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 3. BUKA PAKET MAPEL (4 MATERI + 1 GABUNGAN)
+    async function openMapel(idMapel) {
+      state.activeMapel = state.mapelList.find(m => String(m.ID_Mapel) === String(idMapel)) || { ID_Mapel: idMapel, Nama_Mapel: idMapel };
+      document.getElementById('paketMapelTitle').textContent = state.activeMapel.Nama_Mapel;
+      document.getElementById('paketMapelDesc').textContent = state.activeMapel.Deskripsi || 'Pelajari ke-4 materi dan selesaikan latihan soal gabungan.';
+
+      setLoading(true, 'Memuat materi...');
+      try {
+        const res = await fetch(`${API_URL}?action=getPaketMapel&idMapel=${encodeURIComponent(idMapel)}&idSiswa=${encodeURIComponent(state.user.ID_Siswa)}`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+
+        const listEl = document.getElementById('materiList');
+        listEl.innerHTML = '';
+
+        // Render Materi 1 s.d. 4
+        json.materi.forEach((mat) => {
+          const kat = `M${mat.Urutan}`;
+          const prog = json.progres[kat];
+          const isTuntas = prog && String(prog.status).toUpperCase() === 'TUNTAS';
+          const badgeHtml = prog
+            ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full ${isTuntas ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${esc(prog.status)} • ${prog.skor}</span>`
+            : `<span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Belum dikerjakan</span>`;
+
+          const item = document.createElement('div');
+          item.className = 'bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs';
+          item.innerHTML = `
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-lg bg-navy text-white font-bold flex items-center justify-center shrink-0">
+                ${esc(mat.Urutan)}
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="font-bold text-navy">${esc(mat.Judul_Materi)}</h4>
+                  ${mat.URL_Video ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-100">VIDEO</span>` : ''}
+                  ${mat.URL_PDF ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">PDF</span>` : ''}
+                </div>
+                <p class="text-sm text-slate-500 mt-0.5">${esc(mat.Deskripsi || '')}</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+              ${badgeHtml}
+              <button onclick='openMateri(${JSON.stringify({ ...mat, kategori: kat }).replace(/'/g, "&apos;")})'
+                class="bg-navy hover:opacity-90 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+                Buka
+              </button>
+            </div>
+          `;
+          listEl.appendChild(item);
+        });
+
+        // Render Kartu Latihan Gabungan (Materi 1-4)
+        const progGab = json.progres['GABUNGAN'];
+        const isGabTuntas = progGab && String(progGab.status).toUpperCase() === 'TUNTAS';
+        const badgeGab = progGab
+          ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full ${isGabTuntas ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}">${esc(progGab.status)} • ${progGab.skor}</span>`
+          : `<span class="text-xs font-medium px-2.5 py-1 rounded-full bg-white/80 text-slate-600">Belum dikerjakan</span>`;
+
+        const gabCard = document.createElement('div');
+        gabCard.className = 'bg-[#FFF9E6] rounded-xl border-2 border-mustard p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs mt-4';
+        gabCard.innerHTML = `
+          <div class="flex items-start gap-3.5">
+            <div class="w-10 h-10 rounded-lg bg-mustard text-navy font-bold flex items-center justify-center shrink-0">
+              ★
+            </div>
+            <div>
+              <h4 class="font-bold text-navy">Latihan Soal Gabungan (Materi 1–4)</h4>
+              <p class="text-sm text-slate-600 mt-0.5">Evaluasi komprehensif dari seluruh materi pada mata pelajaran ini.</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+            ${badgeGab}
+            <button onclick="startQuiz('GABUNGAN')"
+              class="bg-mustard hover:opacity-90 text-navy text-sm font-bold px-4 py-2 rounded-lg transition cursor-pointer">
+              Mulai Ujian
+            </button>
+          </div>
+        `;
+        listEl.appendChild(gabCard);
+
+        showView('viewPaket');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 4. BUKA MATERI (MENDUKUNG PDF, VIDEO, ATAU KEDUANYA)
+    function openMateri(mat) {
+      state.activeMateri = mat;
+      const hasVideo = mat.URL_Video && String(mat.URL_Video).trim() !== '';
+      const hasPdf = mat.URL_PDF && String(mat.URL_PDF).trim() !== '';
+
+      // Atur teks badge otomatis
+      let labelMedia = 'Materi';
+      if (hasVideo && hasPdf) labelMedia = 'Video & PDF';
+      else if (hasVideo) labelMedia = 'Video';
+      else if (hasPdf) labelMedia = 'PDF';
+
+      document.getElementById('materiBadge').textContent = `Materi ${mat.Urutan} • ${labelMedia}`;
+      document.getElementById('materiTitle').textContent = mat.Judul_Materi;
+      document.getElementById('materiDesc').textContent = mat.Deskripsi || '';
+
+      // Atur Video
+      const videoWrap = document.getElementById('videoWrapper');
+      const videoFrame = document.getElementById('videoFrame');
+      if (hasVideo) {
+        videoFrame.src = formatEmbedUrl(mat.URL_Video, 'VIDEO');
+        videoWrap.classList.remove('hidden');
+      } else {
+        videoFrame.src = '';
+        videoWrap.classList.add('hidden');
+      }
+
+      // Atur PDF
+      const pdfWrap = document.getElementById('pdfWrapper');
+      const pdfFrame = document.getElementById('pdfFrame');
+      if (hasPdf) {
+        pdfFrame.src = formatEmbedUrl(mat.URL_PDF, 'PDF');
+        pdfWrap.classList.remove('hidden');
+      } else {
+        pdfFrame.src = '';
+        pdfWrap.classList.add('hidden');
+      }
+
+      // Jika keduanya kosong
+      document.getElementById('emptyMediaMsg').classList.toggle('hidden', hasVideo || hasPdf);
+
+      showView('viewMateri');
+    }
+
+    // 5. MULAI KUIS
+    async function startQuiz(kategori) {
+      state.activeKategori = kategori;
+      const titleMap = kategori === 'GABUNGAN'
+        ? `Latihan Gabungan (Materi 1–4) - ${state.activeMapel.Nama_Mapel}`
+        : `Latihan Soal Materi ${kategori.replace('M','')} - ${state.activeMapel.Nama_Mapel}`;
+      document.getElementById('quizHeaderTitle').textContent = titleMap;
+
+      setLoading(true, 'Menyiapkan soal...');
+      try {
+        const res = await fetch(`${API_URL}?action=getSoal&idMapel=${encodeURIComponent(state.activeMapel.ID_Mapel)}&kategori=${encodeURIComponent(kategori)}`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+
+        state.activeSoal = json.data || [];
+        const form = document.getElementById('quizForm');
+        form.innerHTML = '';
+
+        if (state.activeSoal.length === 0) {
+          form.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-slate-500 border border-slate-200">Belum ada soal untuk kategori ini di Bank_Soal.</div>`;
+          showView('viewQuiz');
+          return;
+        }
+
+        document.getElementById('quizProgressBadge').textContent = `Total: ${state.activeSoal.length} Soal`;
+
+        state.activeSoal.forEach((s, idx) => {
+          const opsis = ['A', 'B', 'C', 'D', 'E'].filter(k => s[`Opsi_${k}`] !== undefined && String(s[`Opsi_${k}`]).trim() !== '');
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3';
+          card.innerHTML = `
+            <div class="flex gap-3">
+              <span class="font-bold text-navy shrink-0">${idx + 1}.</span>
+              <div class="space-y-2.5 flex-1">
+                ${s.URL_Gambar ? `<img src="${esc(s.URL_Gambar)}" alt="Gambar soal" class="max-h-60 rounded-lg border border-slate-200 object-contain" />` : ''}
+                <p class="font-medium text-slate-800 whitespace-pre-line">${esc(s.Pertanyaan)}</p>
+              </div>
+            </div>
+            <div class="space-y-2 pl-6">
+              ${opsis.map(k => `
+                <label class="flex items-start gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                  <input type="radio" name="q_${esc(s.ID_Soal)}" value="${k}" class="mt-0.5 accent-[#1B365D]" />
+                  <span class="text-sm text-slate-700"><strong class="text-navy mr-1">${k}.</strong> ${esc(s[`Opsi_${k}`])}</span>
+                </label>
+              `).join('')}
+            </div>
+          `;
+          form.appendChild(card);
+        });
+
+        showView('viewQuiz');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 6. SUBMIT JAWABAN & TAMPILKAN HASIL
+    async function submitQuiz() {
+      if (state.activeSoal.length === 0) return;
+
+      const jawaban = {};
+      let terjawab = 0;
+      state.activeSoal.forEach(s => {
+        const checked = document.querySelector(`input[name="q_${s.ID_Soal}"]:checked`);
+        if (checked) {
+          jawaban[s.ID_Soal] = checked.value;
+          terjawab++;
+        }
+      });
+
+      if (terjawab < state.activeSoal.length) {
+        const lanjut = confirm(`Baru ${terjawab} dari ${state.activeSoal.length} soal yang terjawab. Tetap kirim jawaban?`);
+        if (!lanjut) return;
+      }
+
+      setLoading(true, 'Mengoreksi jawaban...');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'submitJawaban',
+            idSiswa: state.user.ID_Siswa,
+            idMapel: state.activeMapel.ID_Mapel,
+            kategori: state.activeKategori,
+            jawaban
+          })
+        });
+        const data = await res.json();
+        if (data.status !== 'success') throw new Error(data.message);
+
+        // Render ringkasan skor
+        const isTuntas = data.statusTuntas === 'TUNTAS';
+        const badge = document.getElementById('resultStatusBadge');
+        badge.textContent = data.statusTuntas;
+        badge.className = `inline-block text-xs font-bold px-3.5 py-1 rounded-full ${isTuntas ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`;
+        document.getElementById('resultScore').textContent = data.skor;
+        document.getElementById('resultSummary').textContent = `Benar ${data.benar} dari ${data.totalSoal} soal • Batas tuntas: ${data.batasTuntas}`;
+
+        // Render pembahasan
+        const revBox = document.getElementById('reviewContainer');
+        revBox.innerHTML = '';
+        data.review.forEach((r, idx) => {
+          const soalAsli = state.activeSoal.find(s => s.ID_Soal === r.ID_Soal) || {};
+          const el = document.createElement('div');
+          el.className = `bg-white rounded-xl border p-4 shadow-xs ${r.isCorrect ? 'border-green-200' : 'border-red-200'}`;
+          el.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <p class="text-sm font-semibold text-slate-800">${idx + 1}. ${esc(soalAsli.Pertanyaan || r.ID_Soal)}</p>
+              <span class="text-xs font-bold px-2 py-0.5 rounded shrink-0 ${r.isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                ${r.isCorrect ? 'Benar' : 'Salah'}
+              </span>
+            </div>
+            <div class="text-xs text-slate-600 mt-2 flex flex-wrap gap-4">
+              <span>Jawaban Anda: <strong>${esc(r.jawabanSiswa)}</strong></span>
+              <span>Kunci Jawaban: <strong class="text-navy">${esc(r.kunci)}</strong></span>
+            </div>
+            ${r.pembahasan ? `<div class="mt-2.5 text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700"><strong>Pembahasan:</strong> ${esc(r.pembahasan)}</div>` : ''}
+          `;
+          revBox.appendChild(el);
+        });
+
+        showView('viewResult');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+  </script>
+</body>
+</html>
