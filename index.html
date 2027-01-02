@@ -43,6 +43,9 @@
         </div>
       </div>
       <div id="userHeaderInfo" class="hidden items-center gap-2 sm:gap-3">
+        <button id="btnWaliPanel" onclick="openWaliPanel()" class="hidden text-xs bg-emerald-500 text-white font-bold hover:bg-emerald-600 px-3 py-1.5 rounded-md transition cursor-pointer">
+          Panel Wali Kelas
+        </button>
         <button id="btnAdminPanel" onclick="openAdminPanel()" class="hidden text-xs bg-mustard text-navy font-bold hover:opacity-90 px-3 py-1.5 rounded-md transition cursor-pointer">
           Panel Admin
         </button>
@@ -189,9 +192,8 @@
       </div>
     </section>
 
-    <!-- 5. LAYAR KUIS / LATIHAN SOAL (DUA PANEL + COUNTDOWN + NAVIGASI) -->
+    <!-- 5. LAYAR KUIS / LATIHAN SOAL -->
     <section id="viewQuiz" class="hidden space-y-4">
-      <!-- Bar Atas: Kembali & Countdown Timer -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <button onclick="cancelQuiz()" class="text-sm font-medium text-navy hover:underline cursor-pointer">
           ← Batal & Kembali
@@ -202,9 +204,7 @@
         </div>
       </div>
 
-      <!-- Layout Dua Panel -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- PANEL KIRI: Soal Aktif -->
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <h2 id="quizActiveNumberTitle" class="text-lg font-bold text-slate-900">Nomor 1 (1/1)</h2>
@@ -223,7 +223,6 @@
             <div id="quizOptionsContainer" class="space-y-3 pt-1"></div>
           </div>
 
-          <!-- Tombol Navigasi Bawah Soal -->
           <div id="quizNavControls" class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
             <button type="button" id="btnPrevQ" onclick="navigateQuestion(-1)"
               class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
@@ -242,7 +241,6 @@
           </div>
         </div>
 
-        <!-- PANEL KANAN: Navigasi & Status Soal -->
         <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 lg:sticky lg:top-20">
           <h3 class="text-base font-bold text-slate-900">Navigasi & Status Soal</h3>
 
@@ -252,7 +250,6 @@
             <div id="navUserClass" class="text-slate-500"></div>
           </div>
 
-          <!-- Legenda & Hitungan -->
           <div class="space-y-1.5 text-xs text-slate-700">
             <div class="flex items-center gap-2">
               <span class="w-3.5 h-3.5 rounded bg-green-600 inline-block"></span>
@@ -268,10 +265,8 @@
             </div>
           </div>
 
-          <!-- Grid Nomor Soal -->
           <div id="quizNumberGrid" class="grid grid-cols-4 gap-2 pt-1"></div>
 
-          <!-- Tombol Kirim Jawaban -->
           <button type="button" onclick="submitQuiz(false)"
             class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl shadow-sm transition cursor-pointer">
             Kirim Jawaban
@@ -308,16 +303,22 @@
       </div>
     </section>
 
-    <!-- 7. LAYAR PANEL ADMIN (BUKA & KUNCI LATIHAN SISWA) -->
+    <!-- 7. LAYAR PANEL ADMIN (BUKA & KUNCI LATIHAN + PANTAU SEMUA KELAS) -->
     <section id="viewAdmin" class="hidden space-y-5">
       <button onclick="showDashboard()" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
         ← Kembali ke Dashboard
       </button>
 
       <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
-        <div>
-          <h2 class="text-xl font-bold text-navy">Panel Admin: Kelola Kunci Latihan</h2>
-          <p class="text-sm text-slate-500">Buka kembali atau kunci latihan siswa secara manual.</p>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-navy">Panel Admin: Kelola Kunci Latihan</h2>
+            <p class="text-sm text-slate-500">Buka kembali atau kunci latihan siswa secara manual.</p>
+          </div>
+          <button type="button" onclick="openWaliPanel('SEMUA')"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs sm:text-sm cursor-pointer shrink-0">
+            Pantau Progres Semua Kelas →
+          </button>
         </div>
 
         <form id="adminLockForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
@@ -360,6 +361,30 @@
       </div>
     </section>
 
+    <!-- 8. LAYAR PANEL WALI KELAS / MONITORING ADMIN -->
+    <section id="viewWali" class="hidden space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="showDashboard()" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
+          ← Kembali ke Dashboard
+        </button>
+        <button onclick="openWaliPanel(state.lastWaliMode || '')" class="text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 px-3 py-1.5 rounded-lg cursor-pointer">
+          ↻ Muat Ulang Data
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 id="waliPanelTitle" class="text-xl font-bold text-navy">Monitoring Progres Kelas</h2>
+          <p class="text-sm text-slate-500">Pantau ketuntasan, skor tertinggi per materi, durasi belajar, serta buka/kunci soal langsung dari tabel.</p>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2 rounded-lg text-sm font-bold shrink-0">
+          Total Siswa: <span id="waliTotalSiswa">0</span>
+        </div>
+      </div>
+
+      <div id="waliListContainer" class="space-y-4"></div>
+    </section>
+
   </main>
 
   <footer class="text-center text-xs text-slate-400 py-5 pb-16">
@@ -380,7 +405,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbydqg_hFM0-VSM7xQTgHn3-3ROPP9hc8R-xU1dmaVI_qd2m1ZYNX_Xq1ob15xszZsE/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyb6LCPEHQZUjxPDQhculRtP2BaEJI358bzQz339qOCQW5KX99JdNmh5GN4W9BqHjag/exec';
     const MAX_ATTEMPTS = 3;
 
     const state = {
@@ -393,17 +418,16 @@
       activeKategori: null,
       activeSoal: [],
       durasiChart: null,
-      // State Kuis Dua Panel & Timer
       quizAnswers: {},
       quizDoubtful: {},
       currentQIndex: 0,
       quizTimerInterval: null,
       quizRemainingSeconds: 0,
-      // State Durasi Harian Live & Deteksi Fokus Tab
       todayBaseSeconds: 0,
       sessionActiveSeconds: 0,
       isWindowFocused: true,
-      dailyTimerInterval: null
+      dailyTimerInterval: null,
+      lastWaliMode: ''
     };
 
     function setLoading(show, text = 'Memuat data...') {
@@ -422,7 +446,7 @@
         stopQuizTimer();
       }
 
-      ['viewLogin', 'viewDashboard', 'viewPaket', 'viewMateri', 'viewQuiz', 'viewResult', 'viewAdmin'].forEach(id => {
+      ['viewLogin', 'viewDashboard', 'viewPaket', 'viewMateri', 'viewQuiz', 'viewResult', 'viewAdmin', 'viewWali'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
@@ -447,7 +471,6 @@
       return url;
     }
 
-    // Format detik ke HH:MM:SS
     function formatHMS(totalSeconds) {
       const sec = Math.max(0, Math.floor(totalSeconds));
       const h = String(Math.floor(sec / 3600)).padStart(2, '0');
@@ -456,7 +479,6 @@
       return `${h}:${m}:${s}`;
     }
 
-    // Format detik ke MM:SS
     function formatCountdown(totalSeconds) {
       const sec = Math.max(0, Math.floor(totalSeconds));
       const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -464,7 +486,6 @@
       return `${m}:${s}`;
     }
 
-    // Tanggal hari ini dalam format dd/MM/yyyy
     function getTodayDDMMYYYY() {
       const now = new Date();
       const d = String(now.getDate()).padStart(2, '0');
@@ -473,7 +494,6 @@
       return `${d}/${m}/${y}`;
     }
 
-    // Listener otomatis: berhenti saat pindah tab atau membuka aplikasi lain
     document.addEventListener('visibilitychange', () => {
       state.isWindowFocused = !document.hidden;
       updateDailyBarText();
@@ -504,7 +524,6 @@
       }
     }
 
-    // Mulai / update live timer durasi hari ini di tab bawah
     function startDailyDurationTicker() {
       const bar = document.getElementById('dailyDurationBar');
       if (!state.user) {
@@ -528,13 +547,12 @@
       }, 1000);
     }
 
-    // Hitung batas waktu kuis (dalam menit) berdasarkan jumlah soal
     function getQuizDurationMinutes(jumlahSoal) {
       if (jumlahSoal <= 5) return 10;
       if (jumlahSoal <= 10) return 20;
       if (jumlahSoal <= 15) return 25;
       if (jumlahSoal <= 20) return 30;
-      return 50; // 21-30 soal (atau lebih)
+      return 50;
     }
 
     function stopQuizTimer() {
@@ -710,7 +728,11 @@
         }
         updateHeaderUser();
         startDailyDurationTicker();
-        showDashboard();
+        if (state.user.isWali) {
+          openWaliPanel();
+        } else {
+          showDashboard();
+        }
       } else {
         showView('viewLogin');
       }
@@ -719,19 +741,30 @@
     function updateHeaderUser() {
       const box = document.getElementById('userHeaderInfo');
       const btnAdmin = document.getElementById('btnAdminPanel');
+      const btnWali = document.getElementById('btnWaliPanel');
       if (state.user) {
         box.classList.remove('hidden');
         box.classList.add('flex');
         document.getElementById('userNameDisplay').textContent = state.user.Nama_Lengkap;
-        document.getElementById('userClassDisplay').textContent = `Kelas ${state.user.Kelas} • ${state.user.ID_Siswa}`;
+        document.getElementById('userClassDisplay').textContent = state.user.isWali
+          ? `Wali Kelas ${state.user.waliKelas}`
+          : `Kelas ${state.user.Kelas} • ${state.user.ID_Siswa}`;
+
+        const kelasUpper = String(state.user.Kelas || '').toUpperCase().trim();
         const isAdmin = Boolean(state.user.isAdmin) ||
-                        String(state.user.Kelas || '').toUpperCase() === 'ADMIN' ||
+                        kelasUpper === 'ADMIN' ||
                         String(state.user.ID_Siswa || '').toUpperCase() === 'ADMIN';
+        const isWali = Boolean(state.user.isWali) ||
+                       kelasUpper.startsWith('WALI_') ||
+                       kelasUpper.startsWith('WALI ');
+
         btnAdmin.classList.toggle('hidden', !isAdmin);
+        btnWali.classList.toggle('hidden', !isWali);
       } else {
         box.classList.add('hidden');
         box.classList.remove('flex');
         btnAdmin.classList.add('hidden');
+        btnWali.classList.add('hidden');
       }
     }
 
@@ -757,7 +790,11 @@
           localStorage.setItem('lms_login_time', new Date().toISOString());
           updateHeaderUser();
           startDailyDurationTicker();
-          await showDashboard();
+          if (state.user.isWali) {
+            await openWaliPanel();
+          } else {
+            await showDashboard();
+          }
         } else {
           errBox.textContent = data.message || 'Gagal masuk.';
           errBox.classList.remove('hidden');
@@ -1064,7 +1101,6 @@
       showView('viewMateri');
     }
 
-    // 5. MULAI KUIS (DUA PANEL + COUNTDOWN OTOMATIS)
     async function startQuiz(kategori) {
       const katUpper = String(kategori).toUpperCase();
       const prog = state.activeProgres && state.activeProgres[katUpper];
@@ -1350,7 +1386,7 @@
       }
     }
 
-    // 9. PANEL ADMIN: BUKA / KUNCI LATIHAN SISWA
+    // 9. PANEL ADMIN
     async function openAdminPanel() {
       setLoading(true, 'Memuat data Panel Admin...');
       try {
@@ -1388,7 +1424,7 @@
                 </td>
                 <td class="px-4 py-3 text-xs text-slate-500">${esc(row.timestamp)}</td>
                 <td class="px-4 py-3 text-right">
-                  <button onclick="adminToggleLock('${esc(row.idSiswa)}','${esc(row.idMapel)}','${esc(row.kategori)}','${targetStatus}')"
+                  <button onclick="adminToggleLock('${esc(row.idSiswa)}','${esc(row.idMapel)}','${esc(row.kategori)}','${targetStatus}', false)"
                     class="text-xs font-semibold px-3 py-1.5 rounded-lg text-white cursor-pointer ${isLocked ? 'bg-green-600 hover:bg-green-700' : 'bg-amber-600 hover:bg-amber-700'}">
                     ${isLocked ? 'Buka Kunci' : 'Kunci'}
                   </button>
@@ -1410,27 +1446,146 @@
       const idSiswa = document.getElementById('adminIdSiswa').value;
       const idMapel = document.getElementById('adminIdMapel').value;
       const kategori = document.getElementById('adminKategori').value;
-      await adminToggleLock(idSiswa, idMapel, kategori, statusBaru);
+      await adminToggleLock(idSiswa, idMapel, kategori, statusBaru, false);
     }
 
-    async function adminToggleLock(idSiswa, idMapel, kategori, statusBaru) {
+    async function adminToggleLock(idSiswa, idMapel, kategori, statusBaru, isFromWali = false) {
       setLoading(true, `Mengubah status menjadi ${statusBaru}...`);
       try {
+        const bodyPayload = {
+          action: 'adminToggleKunci',
+          idSiswa,
+          idMapel,
+          kategori,
+          statusBaru
+        };
+        if (isFromWali && state.user && state.user.isWali) {
+          bodyPayload.waliKelas = state.user.waliKelas;
+        }
+
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'adminToggleKunci',
-            idSiswa,
-            idMapel,
-            kategori,
-            statusBaru
-          })
+          body: JSON.stringify(bodyPayload)
         });
         const json = await res.json();
         if (json.status !== 'success') throw new Error(json.message);
         alert(json.message);
-        await openAdminPanel();
+
+        if (isFromWali) {
+          await openWaliPanel(state.lastWaliMode || '');
+        } else {
+          await openAdminPanel();
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 10. PANEL WALI KELAS / ADMIN: MONITORING PROGRES & BUKA SOAL
+    async function openWaliPanel(overrideKelas = '') {
+      const isAdminAll = overrideKelas === 'SEMUA' || (!state.user.isWali && state.user.isAdmin);
+      state.lastWaliMode = isAdminAll ? 'SEMUA' : '';
+      const targetKelas = isAdminAll
+        ? 'SEMUA'
+        : (state.user.waliKelas || String(state.user.Kelas || '').replace(/^WALI[_ ]+/i, '').trim());
+
+      setLoading(true, isAdminAll ? 'Memuat progres seluruh siswa...' : `Memuat progres kelas ${targetKelas}...`);
+      try {
+        const res = await fetch(`${API_URL}?action=getWaliData&kelas=${encodeURIComponent(targetKelas)}`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+
+        document.getElementById('waliPanelTitle').textContent = isAdminAll
+          ? 'Monitoring Progres Semua Kelas (Admin)'
+          : `Monitoring Progres Kelas ${json.kelas}`;
+        const listSiswa = json.siswa || [];
+        document.getElementById('waliTotalSiswa').textContent = listSiswa.length;
+
+        const container = document.getElementById('waliListContainer');
+        if (listSiswa.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-slate-500 border border-slate-200">Belum ada data siswa.</div>`;
+          showView('viewWali');
+          return;
+        }
+
+        container.innerHTML = listSiswa.map(s => {
+          const mapelRows = (s.detailMapel || []).map(dm => {
+            const cols = ['M1', 'M2', 'M3', 'M4', 'GABUNGAN'].map(kat => {
+              const info = dm.kategori[kat] || { skor: null, status: '-', isLocked: false };
+              let cls = 'bg-slate-100 text-slate-500';
+              let txt = '-';
+              if (info.skor !== null) {
+                txt = `${info.skor}`;
+                cls = String(info.status).toUpperCase() === 'TUNTAS'
+                  ? 'bg-green-100 text-green-800'
+                  : 'bg-amber-100 text-amber-800';
+              } else if (info.isLocked) {
+                txt = '🔒';
+                cls = 'bg-amber-100 text-amber-800';
+              }
+
+              const targetStatus = info.isLocked ? 'TERBUKA' : 'TERKUNCI';
+              const iconLock = info.isLocked ? 'Buka' : 'Kunci';
+              const lockBtn = `<button type="button"
+                onclick="adminToggleLock('${esc(s.idSiswa)}','${esc(dm.idMapel)}','${kat}','${targetStatus}', ${!isAdminAll})"
+                class="mt-1 block mx-auto text-[10px] font-semibold px-1.5 py-0.5 rounded border cursor-pointer ${info.isLocked ? 'border-green-300 text-green-700 bg-green-50 hover:bg-green-100' : 'border-slate-200 text-slate-500 bg-white hover:bg-slate-100'}">
+                ${iconLock}
+              </button>`;
+
+              return `<td class="px-2 py-2 text-center align-top">
+                <span class="inline-block min-w-[36px] text-xs font-bold px-2 py-0.5 rounded ${cls}">${txt}</span>
+                ${lockBtn}
+              </td>`;
+            }).join('');
+
+            return `
+              <tr class="border-t border-slate-100">
+                <td class="px-3 py-2 text-xs font-semibold text-navy align-middle">${esc(dm.namaMapel)}</td>
+                ${cols}
+              </tr>
+            `;
+          }).join('');
+
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/70 border-b border-slate-100">
+                <div>
+                  <h3 class="font-bold text-navy text-base">${esc(s.namaLengkap)}</h3>
+                  <p class="text-xs text-slate-500">${esc(s.idSiswa)} • Kelas ${esc(s.kelas)} • Durasi Belajar: <strong>${s.totalMenit} menit</strong></p>
+                </div>
+                <div class="w-full sm:w-52">
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-600">${s.totalTuntas}/${s.totalItem} Tuntas</span>
+                    <span class="text-navy">${s.persen}%</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="h-full bg-mustard transition-all" style="width:${s.persen}%"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                  <thead class="bg-white text-[11px] uppercase text-slate-500">
+                    <tr>
+                      <th class="px-3 py-2">Mata Pelajaran</th>
+                      <th class="px-2 py-2 text-center">M1</th>
+                      <th class="px-2 py-2 text-center">M2</th>
+                      <th class="px-2 py-2 text-center">M3</th>
+                      <th class="px-2 py-2 text-center">M4</th>
+                      <th class="px-2 py-2 text-center">Gabungan</th>
+                    </tr>
+                  </thead>
+                  <tbody>${mapelRows}</tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        showView('viewWali');
       } catch (err) {
         alert('Error: ' + err.message);
       } finally {
