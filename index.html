@@ -303,12 +303,13 @@
       </div>
     </section>
 
-    <!-- 7. LAYAR PANEL ADMIN (BUKA & KUNCI LATIHAN + PANTAU SEMUA KELAS) -->
+    <!-- 7. LAYAR PANEL ADMIN -->
     <section id="viewAdmin" class="hidden space-y-5">
       <button onclick="showDashboard()" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
         ← Kembali ke Dashboard
       </button>
 
+      <!-- KARTU 1: KELOLA KUNCI LATIHAN + TOMBOL PANTAU SEMUA KELAS -->
       <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
@@ -344,6 +345,56 @@
         </form>
       </div>
 
+      <!-- KARTU 2: ATUR JENJANG & KELAS PER MAPEL -->
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h3 class="text-lg font-bold text-navy">Atur Jenjang & Kelas per Mapel</h3>
+          <p class="text-xs text-slate-500">Tentukan kelas mana saja yang dapat melihat mata pelajaran di Dashboard (A-B-C-D, A-B saja, atau C-D saja).</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <select id="adminTargetMapel" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+          <select id="adminTargetJenjang" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="">Semua Jenjang (7, 8, 9)</option>
+            <option value="7">Kelas 7 saja</option>
+            <option value="8">Kelas 8 saja</option>
+            <option value="9">Kelas 9 saja</option>
+          </select>
+          <select id="adminTargetRombel" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="A,B,C,D">A - B - C - D</option>
+            <option value="A,B">A - B saja</option>
+            <option value="C,D">C - D saja</option>
+          </select>
+          <button type="button" onclick="adminSaveTargetKelas()"
+            class="bg-navy hover:opacity-90 text-white font-bold py-2 px-4 rounded-lg text-sm cursor-pointer">
+            Simpan Target Kelas
+          </button>
+        </div>
+      </div>
+
+      <!-- KARTU 3: KONTROL AKSES MATERI & UJIAN -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100">
+          <h3 class="text-lg font-bold text-navy">Kontrol Akses Materi & Ujian</h3>
+          <p class="text-xs text-slate-500">Buka atau tutup akses materi (M1–M4) dan ujian Gabungan untuk siswa secara global.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Mata Pelajaran</th>
+                <th class="px-4 py-3 text-center">M1</th>
+                <th class="px-4 py-3 text-center">M2</th>
+                <th class="px-4 py-3 text-center">M3</th>
+                <th class="px-4 py-3 text-center">M4</th>
+                <th class="px-4 py-3 text-center">Gabungan</th>
+              </tr>
+            </thead>
+            <tbody id="adminAksesTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TABEL STATUS KUNCI SISWA -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="w-full text-sm text-left">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
@@ -405,7 +456,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxvQfam5hD3c57Eo76oELNYHA-FTFGJjcRcYbTQ0cMF8uN6QNk3cS-hW9ZH0lLI-I1g/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbw_Li4w3VUc7c8GKh-UHKcmqOtMPrkI2UjCE_0O4oU36ww38g3L2OJxjIRQ_6iG-UJd/exec';
     const MAX_ATTEMPTS = 3;
 
     const state = {
@@ -413,6 +464,7 @@
       mapelList: [],
       materiList: [],
       activeProgres: {},
+      activeAkses: {},
       activeMapel: null,
       activeMateri: null,
       activeKategori: null,
@@ -879,7 +931,7 @@
         grid.innerHTML = '';
 
         if (state.mapelList.length === 0) {
-          grid.innerHTML = `<p class="text-slate-500 col-span-full">Belum ada mata pelajaran aktif.</p>`;
+          grid.innerHTML = `<p class="text-slate-500 col-span-full">Belum ada mata pelajaran aktif untuk kelas Anda.</p>`;
         } else {
           state.mapelList.forEach(m => {
             const pct = Math.round((m.selesaiCount / m.totalItem) * 100);
@@ -929,12 +981,14 @@
 
         state.materiList = json.materi || [];
         state.activeProgres = json.progres || {};
+        state.activeAkses = json.aksesKonten || {};
 
         const listEl = document.getElementById('materiList');
         listEl.innerHTML = '';
 
         state.materiList.forEach((mat, idx) => {
           const kat = `M${mat.Urutan}`;
+          const isDibuka = state.activeAkses[kat] !== false;
           const prog = state.activeProgres[kat];
           const isTuntas = prog && String(prog.status).toUpperCase() === 'TUNTAS';
           const attempts = prog ? prog.attempts : 0;
@@ -967,6 +1021,7 @@
                   <h4 class="font-bold text-navy">${esc(mat.Judul_Materi)}</h4>
                   ${mat.URL_Video ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-100">VIDEO</span>` : ''}
                   ${mat.URL_PDF ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">PDF</span>` : ''}
+                  ${!isDibuka ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-600">Belum Dibuka</span>` : ''}
                 </div>
                 <p class="text-sm text-slate-500 mt-0.5">${esc(mat.Deskripsi || '')}</p>
               </div>
@@ -978,15 +1033,16 @@
                   class="bg-white border border-slate-300 hover:bg-slate-50 text-navy text-sm font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
                   Review
                 </button>` : ''}
-              <button onclick="openMateriByIndex(${idx})"
-                class="bg-navy hover:opacity-90 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
-                Buka
+              <button onclick="${isDibuka ? `openMateriByIndex(${idx})` : ''}" ${!isDibuka ? 'disabled' : ''}
+                class="text-sm font-semibold px-4 py-2 rounded-lg transition ${isDibuka ? 'bg-navy hover:opacity-90 text-white cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                ${isDibuka ? 'Buka' : 'Belum Dibuka'}
               </button>
             </div>
           `;
           listEl.appendChild(item);
         });
 
+        const isGabDibuka = state.activeAkses['GABUNGAN'] !== false;
         const progGab = state.activeProgres['GABUNGAN'];
         const isGabTuntas = progGab && String(progGab.status).toUpperCase() === 'TUNTAS';
         const attGab = progGab ? progGab.attempts : 0;
@@ -1026,9 +1082,9 @@
                 class="bg-white border border-mustard hover:bg-amber-50 text-navy text-sm font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
                 Review
               </button>` : ''}
-            <button onclick="startQuiz('GABUNGAN')" ${isGabLocked || sisaGab === 0 ? 'disabled' : ''}
-              class="text-sm font-bold px-4 py-2 rounded-lg transition ${isGabLocked || sisaGab === 0 ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-mustard hover:opacity-90 text-navy cursor-pointer'}">
-              ${isGabLocked ? 'Selesai (Terkunci)' : (sisaGab === 0 ? 'Kesempatan Habis' : 'Mulai Ujian')}
+            <button onclick="${isGabDibuka ? `startQuiz('GABUNGAN')` : ''}" ${!isGabDibuka || isGabLocked || sisaGab === 0 ? 'disabled' : ''}
+              class="text-sm font-bold px-4 py-2 rounded-lg transition ${!isGabDibuka || isGabLocked || sisaGab === 0 ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-mustard hover:opacity-90 text-navy cursor-pointer'}">
+              ${!isGabDibuka ? 'Belum Dibuka' : (isGabLocked ? 'Selesai (Terkunci)' : (sisaGab === 0 ? 'Kesempatan Habis' : 'Mulai Ujian'))}
             </button>
           </div>
         `;
@@ -1103,6 +1159,11 @@
 
     async function startQuiz(kategori) {
       const katUpper = String(kategori).toUpperCase();
+      if (state.activeAkses && state.activeAkses[katUpper] === false) {
+        alert('Akses untuk latihan/ujian ini belum dibuka oleh Admin.');
+        return;
+      }
+
       const prog = state.activeProgres && state.activeProgres[katUpper];
       if (prog && (prog.attempts >= MAX_ATTEMPTS || prog.isLocked)) {
         alert('Latihan ini sudah terkunci karena Anda telah menyatakan cukup atau kesempatan telah habis (3/3). Anda tetap dapat melihat Review.');
@@ -1404,6 +1465,34 @@
           `<option value="${esc(m.ID_Mapel)}">${esc(m.ID_Mapel)} - ${esc(m.Nama_Mapel)}</option>`
         ).join('');
 
+        const selTargetMapel = document.getElementById('adminTargetMapel');
+        selTargetMapel.innerHTML = (json.mapelList || []).map(m =>
+          `<option value="${esc(m.ID_Mapel)}">${esc(m.ID_Mapel)} - ${esc(m.Nama_Mapel)} (${esc(m.Target_Kelas || 'SEMUA')})</option>`
+        ).join('');
+
+        // Render tabel Kontrol Akses Materi & Ujian
+        const aksesBody = document.getElementById('adminAksesTableBody');
+        const mapelGrouped = {};
+        (json.aksesList || []).forEach(a => {
+          if (!mapelGrouped[a.idMapel]) mapelGrouped[a.idMapel] = { nama: a.namaMapel, kat: {} };
+          mapelGrouped[a.idMapel].kat[a.kategori] = a.statusAkses;
+        });
+
+        aksesBody.innerHTML = Object.entries(mapelGrouped).map(([idM, obj]) => {
+          const cols = ['M1', 'M2', 'M3', 'M4', 'GABUNGAN'].map(k => {
+            const st = obj.kat[k] || 'TERBUKA';
+            const terbuka = st !== 'TERTUTUP';
+            const nextSt = terbuka ? 'TERTUTUP' : 'TERBUKA';
+            return `<td class="px-3 py-2 text-center">
+              <button type="button" onclick="adminToggleAkses('${esc(idM)}','${k}','${nextSt}')"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${terbuka ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}">
+                ${terbuka ? 'Terbuka' : 'Tertutup'}
+              </button>
+            </td>`;
+          }).join('');
+          return `<tr><td class="px-4 py-3 font-semibold text-navy text-xs">${esc(obj.nama)}</td>${cols}</tr>`;
+        }).join('');
+
         const tbody = document.getElementById('adminKunciTableBody');
         const list = json.kunciList || [];
         if (list.length === 0) {
@@ -1477,6 +1566,48 @@
         } else {
           await openAdminPanel();
         }
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function adminSaveTargetKelas() {
+      const idMapel = document.getElementById('adminTargetMapel').value;
+      const jenjang = document.getElementById('adminTargetJenjang').value;
+      const rombel = document.getElementById('adminTargetRombel').value;
+      const targetKelas = rombel.split(',').map(r => `${jenjang}${r.trim()}`).join(',');
+
+      setLoading(true, 'Menyimpan target kelas...');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'adminSetTargetKelas', idMapel, targetKelas })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+        alert(json.message);
+        await openAdminPanel();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function adminToggleAkses(idMapel, kategori, statusAkses) {
+      setLoading(true, `Mengubah akses ${kategori}...`);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'adminToggleAkses', idMapel, kategori, statusAkses })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+        await openAdminPanel();
       } catch (err) {
         alert('Error: ' + err.message);
       } finally {
