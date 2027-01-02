@@ -6,6 +6,7 @@
   <title>LMS Multi-Mapel</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --navy: #1B365D;
@@ -118,20 +119,21 @@
         </div>
       </div>
 
-      <!-- RIWAYAT DURASI LOGIN -->
+      <!-- RIWAYAT DURASI LOGIN (LINE CHART PER HARI) -->
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <div>
-            <h3 class="font-bold text-navy text-base">Riwayat Durasi Belajar / Login</h3>
-            <p class="text-xs text-slate-500">Tercatat otomatis saat Anda menekan tombol Keluar.</p>
+            <h3 class="font-bold text-navy text-base">Riwayat Durasi Belajar / Login (Per Hari)</h3>
+            <p class="text-xs text-slate-500">Akumulasi menit belajar harian Anda (tercatat otomatis saat menekan Keluar).</p>
           </div>
-          <div class="bg-slate-100 px-3 py-1.5 rounded-lg text-sm font-bold text-navy">
+          <div class="bg-slate-100 px-3 py-1.5 rounded-lg text-sm font-bold text-navy shrink-0">
             Total: <span id="totalDurasiText">0</span> menit
           </div>
         </div>
-        <div id="riwayatLoginList" class="space-y-1.5 text-xs text-slate-600">
-          <p class="text-slate-400">Belum ada riwayat sesi tersimpan.</p>
+        <div id="durasiChartWrapper" class="relative h-60 w-full">
+          <canvas id="durasiLineChart"></canvas>
         </div>
+        <p id="durasiEmptyMsg" class="hidden text-center text-xs text-slate-400 py-8">Belum ada data durasi harian tersimpan.</p>
       </div>
 
       <div id="mapelGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -298,7 +300,7 @@
   </footer>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzNVrOZSYpFC48bxKsldns34oXwTB3-SlruOF2ZIy7JYCMM6udDJzMWrqS4_YGddR-9/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbydqg_hFM0-VSM7xQTgHn3-3ROPP9hc8R-xU1dmaVI_qd2m1ZYNX_Xq1ob15xszZsE/exec';
     const MAX_ATTEMPTS = 3;
 
     const state = {
@@ -309,7 +311,8 @@
       activeMapel: null,
       activeMateri: null,
       activeKategori: null,
-      activeSoal: []
+      activeSoal: [],
+      durasiChart: null
     };
 
     function setLoading(show, text = 'Memuat data...') {
@@ -348,6 +351,82 @@
         return url.replace('/view', '/preview').split('?')[0];
       }
       return url;
+    }
+
+    function renderDurasiLineChart(harianList) {
+      const wrapper = document.getElementById('durasiChartWrapper');
+      const emptyMsg = document.getElementById('durasiEmptyMsg');
+
+      if (!harianList || harianList.length === 0) {
+        wrapper.classList.add('hidden');
+        emptyMsg.classList.remove('hidden');
+        if (state.durasiChart) {
+          state.durasiChart.destroy();
+          state.durasiChart = null;
+        }
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      emptyMsg.classList.add('hidden');
+
+      const labels = harianList.map(d => d.tanggal);
+      const values = harianList.map(d => d.totalMenit);
+
+      if (state.durasiChart) {
+        state.durasiChart.destroy();
+      }
+
+      const ctx = document.getElementById('durasiLineChart').getContext('2d');
+      state.durasiChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Durasi Belajar (menit)',
+            data: values,
+            borderColor: '#1B365D',
+            backgroundColor: 'rgba(229, 169, 34, 0.2)',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#E5A922',
+            pointBorderColor: '#1B365D',
+            pointBorderWidth: 1.5,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (context) => ` ${context.parsed.y} menit`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'Menit',
+                color: '#64748B',
+                font: { size: 11 }
+              },
+              ticks: { color: '#64748B', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.15)' }
+            },
+            x: {
+              ticks: { color: '#64748B', font: { size: 11 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
     }
 
     function renderResultScreen(data, isHistory = false) {
@@ -528,17 +607,9 @@
 
         if (json.durasi) {
           document.getElementById('totalDurasiText').textContent = json.durasi.totalMenit;
-          const logBox = document.getElementById('riwayatLoginList');
-          if (!json.durasi.riwayat || json.durasi.riwayat.length === 0) {
-            logBox.innerHTML = `<p class="text-slate-400">Belum ada riwayat sesi tersimpan.</p>`;
-          } else {
-            logBox.innerHTML = json.durasi.riwayat.map(r => `
-              <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
-                <span>Masuk: <strong>${esc(r.waktuLogin)}</strong> • Keluar: ${esc(r.waktuLogout)}</span>
-                <span class="font-bold text-navy">${r.durasiMenit} menit</span>
-              </div>
-            `).join('');
-          }
+          renderDurasiLineChart(json.durasi.harian || []);
+        } else {
+          renderDurasiLineChart([]);
         }
 
         const grid = document.getElementById('mapelGrid');
