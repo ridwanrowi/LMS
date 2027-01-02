@@ -42,7 +42,10 @@
           <p class="text-xs text-slate-300" id="headerSubtitle">Portal Pembelajaran Interaktif</p>
         </div>
       </div>
-      <div id="userHeaderInfo" class="hidden items-center gap-3">
+      <div id="userHeaderInfo" class="hidden items-center gap-2 sm:gap-3">
+        <button id="btnAdminPanel" onclick="openAdminPanel()" class="hidden text-xs bg-mustard text-navy font-bold hover:opacity-90 px-3 py-1.5 rounded-md transition cursor-pointer">
+          Panel Admin
+        </button>
         <div class="text-right hidden sm:block">
           <div id="userNameDisplay" class="text-sm font-semibold"></div>
           <div id="userClassDisplay" class="text-xs text-slate-300"></div>
@@ -164,7 +167,6 @@
           </button>
         </div>
 
-        <!-- Container Video (tampil jika URL_Video diisi) -->
         <div id="videoWrapper" class="hidden p-4 sm:p-5 border-b border-slate-100 space-y-2">
           <h3 class="text-sm font-bold text-navy flex items-center gap-2">▶ Video Pembelajaran</h3>
           <div class="bg-slate-900 w-full aspect-video rounded-lg overflow-hidden">
@@ -172,7 +174,6 @@
           </div>
         </div>
 
-        <!-- Container PDF (tampil jika URL_PDF diisi) -->
         <div id="pdfWrapper" class="hidden p-4 sm:p-5 space-y-2">
           <h3 class="text-sm font-bold text-navy flex items-center gap-2">📄 Modul / Materi PDF</h3>
           <div class="bg-slate-100 w-full h-[550px] rounded-lg overflow-hidden border border-slate-200">
@@ -180,7 +181,6 @@
           </div>
         </div>
 
-        <!-- Pesan jika keduanya kosong -->
         <div id="emptyMediaMsg" class="hidden p-8 text-center text-slate-500 text-sm">
           Belum ada file PDF atau video yang ditambahkan untuk materi ini.
         </div>
@@ -239,6 +239,58 @@
       </div>
     </section>
 
+    <!-- 7. LAYAR PANEL ADMIN (BUKA & KUNCI LATIHAN SISWA) -->
+    <section id="viewAdmin" class="hidden space-y-5">
+      <button onclick="showDashboard()" class="text-sm font-medium text-navy hover:underline flex items-center gap-1 cursor-pointer">
+        ← Kembali ke Dashboard
+      </button>
+
+      <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-xl font-bold text-navy">Panel Admin: Kelola Kunci Latihan</h2>
+          <p class="text-sm text-slate-500">Buka kembali atau kunci latihan siswa secara manual.</p>
+        </div>
+
+        <form id="adminLockForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          <select id="adminIdSiswa" required class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+          <select id="adminIdMapel" required class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+          <select id="adminKategori" required class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+            <option value="M1">Materi 1 (M1)</option>
+            <option value="M2">Materi 2 (M2)</option>
+            <option value="M3">Materi 3 (M3)</option>
+            <option value="M4">Materi 4 (M4)</option>
+            <option value="GABUNGAN">Gabungan (M1–M4)</option>
+          </select>
+          <div class="flex gap-2">
+            <button type="button" onclick="adminSetLockFromForm('TERBUKA')"
+              class="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-3 rounded-lg text-xs cursor-pointer">
+              Buka
+            </button>
+            <button type="button" onclick="adminSetLockFromForm('TERKUNCI')"
+              class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-3 rounded-lg text-xs cursor-pointer">
+              Kunci
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-3">ID Siswa</th>
+              <th class="px-4 py-3">Mapel</th>
+              <th class="px-4 py-3">Kategori</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Update</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="adminKunciTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
   </main>
 
   <footer class="text-center text-xs text-slate-400 py-5">
@@ -246,10 +298,7 @@
   </footer>
 
   <script>
-    // =========================================================================
-    // URL WEB APP (/exec) HASIL DEPLOY APPS SCRIPT ANDA
-    // =========================================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbyQL_PKpcb_y4Y0efb0e2A0qSF54kObpXeemqFAzXNjuoMF51xHipKtN6qhbD4EeJhH/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyb6LCPEHQZUjxPDQhculRtP2BaEJI358bzQz339qOCQW5KX99JdNmh5GN4W9BqHjag/exec';
     const MAX_ATTEMPTS = 3;
 
     const state = {
@@ -263,13 +312,11 @@
       activeSoal: []
     };
 
-    // Helper: Tampilkan / sembunyikan loading
     function setLoading(show, text = 'Memuat data...') {
       document.getElementById('loadingText').textContent = text;
       document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
     }
 
-    // Helper: Pindah layar (SPA) + Hentikan video & PDF otomatis saat keluar dari halaman materi
     function showView(viewId) {
       if (viewId !== 'viewMateri') {
         const vf = document.getElementById('videoFrame');
@@ -278,21 +325,19 @@
         if (pf) pf.src = '';
       }
 
-      ['viewLogin', 'viewDashboard', 'viewPaket', 'viewMateri', 'viewQuiz', 'viewResult'].forEach(id => {
+      ['viewLogin', 'viewDashboard', 'viewPaket', 'viewMateri', 'viewQuiz', 'viewResult', 'viewAdmin'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
       document.getElementById(viewId).classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Helper: Escape HTML
     function esc(str) {
       return String(str ?? '').replace(/[&<>"']/g, m => ({
         '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
       }[m]));
     }
 
-    // Helper: Format URL Media (Google Drive & YouTube otomatis embed)
     function formatEmbedUrl(url, tipe) {
       if (!url) return '';
       if (String(tipe).toUpperCase() === 'VIDEO') {
@@ -305,7 +350,6 @@
       return url;
     }
 
-    // Helper: Render layar Hasil & Pembahasan
     function renderResultScreen(data, isHistory = false) {
       const isTuntas = String(data.statusTuntas).toUpperCase() === 'TUNTAS';
       const badge = document.getElementById('resultStatusBadge');
@@ -338,7 +382,7 @@
             <p class="text-xs text-amber-800">
               Anda masih memiliki <strong>${sisa} kali kesempatan</strong> untuk memperbaiki nilai.
               Kunci jawaban dan pembahasan akan otomatis terbuka setelah <strong>${MAX_ATTEMPTS} kali percobaan</strong>
-              atau jika Anda menekan tombol <strong>"Cukup & Lihat Pembahasan"</strong> di atas (kesempatan mengulang akan ditutup permanen).
+              atau jika Anda menekan tombol <strong>"Cukup & Lihat Pembahasan"</strong> di atas.
             </p>
           </div>
         `;
@@ -368,7 +412,6 @@
       showView('viewResult');
     }
 
-    // Inisialisasi
     window.addEventListener('DOMContentLoaded', () => {
       if (state.user) {
         if (!localStorage.getItem('lms_login_time')) {
@@ -383,18 +426,23 @@
 
     function updateHeaderUser() {
       const box = document.getElementById('userHeaderInfo');
+      const btnAdmin = document.getElementById('btnAdminPanel');
       if (state.user) {
         box.classList.remove('hidden');
         box.classList.add('flex');
         document.getElementById('userNameDisplay').textContent = state.user.Nama_Lengkap;
         document.getElementById('userClassDisplay').textContent = `Kelas ${state.user.Kelas} • ${state.user.ID_Siswa}`;
+        const isAdmin = Boolean(state.user.isAdmin) ||
+                        String(state.user.Kelas || '').toUpperCase() === 'ADMIN' ||
+                        String(state.user.ID_Siswa || '').toUpperCase() === 'ADMIN';
+        btnAdmin.classList.toggle('hidden', !isAdmin);
       } else {
         box.classList.add('hidden');
         box.classList.remove('flex');
+        btnAdmin.classList.add('hidden');
       }
     }
 
-    // 1. LOGIN
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const idSiswa = document.getElementById('inputIdSiswa').value.trim();
@@ -428,7 +476,6 @@
       }
     });
 
-    // LOGOUT + CATAT DURASI KE TAB Log_Durasi
     async function logout() {
       const loginTimeStr = localStorage.getItem('lms_login_time');
       if (state.user && loginTimeStr) {
@@ -464,7 +511,6 @@
       showView('viewLogin');
     }
 
-    // 2. DASHBOARD MATA PELAJARAN + PROGRES LMS + RIWAYAT DURASI LOGIN
     async function showDashboard() {
       setLoading(true, 'Memuat daftar mata pelajaran...');
       try {
@@ -536,7 +582,6 @@
       }
     }
 
-    // 3. BUKA PAKET MAPEL (4 MATERI + 1 GABUNGAN)
     async function openMapel(idMapel) {
       state.activeMapel = state.mapelList.find(m => String(m.ID_Mapel) === String(idMapel)) || { ID_Mapel: idMapel, Nama_Mapel: idMapel };
       document.getElementById('paketMapelTitle').textContent = state.activeMapel.Nama_Mapel;
@@ -554,7 +599,6 @@
         const listEl = document.getElementById('materiList');
         listEl.innerHTML = '';
 
-        // Render Materi 1 s.d. 4
         state.materiList.forEach((mat, idx) => {
           const kat = `M${mat.Urutan}`;
           const prog = state.activeProgres[kat];
@@ -609,7 +653,6 @@
           listEl.appendChild(item);
         });
 
-        // Render Kartu Latihan Gabungan (Materi 1-4)
         const progGab = state.activeProgres['GABUNGAN'];
         const isGabTuntas = progGab && String(progGab.status).toUpperCase() === 'TUNTAS';
         const attGab = progGab ? progGab.attempts : 0;
@@ -665,7 +708,6 @@
       }
     }
 
-    // 4. BUKA MATERI (MENDUKUNG PDF, VIDEO, ATAU KEDUANYA + SYNC TOMBOL TERKUNCI)
     function openMateriByIndex(idx) {
       const mat = state.materiList[idx];
       if (!mat) return;
@@ -686,7 +728,6 @@
       document.getElementById('materiTitle').textContent = mat.Judul_Materi;
       document.getElementById('materiDesc').textContent = mat.Deskripsi || '';
 
-      // Sinkronkan tombol di pojok kanan atas halaman materi
       const katUpper = String(mat.kategori).toUpperCase();
       const prog = state.activeProgres && state.activeProgres[katUpper];
       const terkunci = prog && (prog.attempts >= MAX_ATTEMPTS || prog.isLocked);
@@ -726,7 +767,6 @@
       showView('viewMateri');
     }
 
-    // 5. MULAI KUIS (DENGAN CEK BATAS 3X KESEMPATAN & STATUS TERKUNCI)
     async function startQuiz(kategori) {
       const katUpper = String(kategori).toUpperCase();
       const prog = state.activeProgres && state.activeProgres[katUpper];
@@ -791,7 +831,6 @@
       }
     }
 
-    // 6. SUBMIT JAWABAN & TAMPILKAN HASIL
     async function submitQuiz() {
       if (state.activeSoal.length === 0) return;
 
@@ -850,7 +889,6 @@
       }
     }
 
-    // 7. LIHAT REVIEW JAWABAN (NILAI TERTINGGI, JIKA SERI AMBIL TERAKHIR)
     async function openReview(kategori) {
       state.activeKategori = String(kategori).toUpperCase();
       setLoading(true, 'Memuat review jawaban...');
@@ -868,7 +906,6 @@
       }
     }
 
-    // 8. KONFIRMASI "CUKUP DENGAN NILAINYA & LIHAT PEMBAHASAN" (KUNCI PERMANEN)
     async function confirmUnlockSolution() {
       const yakin = confirm('Apakah Anda sudah cukup dengan nilai saat ini? Setelah melihat kunci jawaban & pembahasan, kesempatan untuk mengulang latihan ini akan ditutup permanen.');
       if (!yakin) return;
@@ -892,6 +929,94 @@
           state.activeProgres[state.activeKategori].isLocked = true;
         }
         await openReview(state.activeKategori);
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 9. PANEL ADMIN: BUKA / KUNCI LATIHAN SISWA
+    async function openAdminPanel() {
+      setLoading(true, 'Memuat data Panel Admin...');
+      try {
+        const res = await fetch(`${API_URL}?action=getAdminData`);
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+
+        const selSiswa = document.getElementById('adminIdSiswa');
+        selSiswa.innerHTML = (json.siswaList || []).map(s =>
+          `<option value="${esc(s.ID_Siswa)}">${esc(s.ID_Siswa)} - ${esc(s.Nama_Lengkap)}</option>`
+        ).join('');
+
+        const selMapel = document.getElementById('adminIdMapel');
+        selMapel.innerHTML = (json.mapelList || []).map(m =>
+          `<option value="${esc(m.ID_Mapel)}">${esc(m.ID_Mapel)} - ${esc(m.Nama_Mapel)}</option>`
+        ).join('');
+
+        const tbody = document.getElementById('adminKunciTableBody');
+        const list = json.kunciList || [];
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Belum ada data status kunci.</td></tr>`;
+        } else {
+          tbody.innerHTML = list.map(row => {
+            const isLocked = row.status !== 'TERBUKA';
+            const targetStatus = isLocked ? 'TERBUKA' : 'TERKUNCI';
+            return `
+              <tr>
+                <td class="px-4 py-3 font-medium text-navy">${esc(row.idSiswa)}</td>
+                <td class="px-4 py-3">${esc(row.idMapel)}</td>
+                <td class="px-4 py-3 font-semibold">${esc(row.kategori)}</td>
+                <td class="px-4 py-3">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isLocked ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}">
+                    ${esc(row.status)}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-xs text-slate-500">${esc(row.timestamp)}</td>
+                <td class="px-4 py-3 text-right">
+                  <button onclick="adminToggleLock('${esc(row.idSiswa)}','${esc(row.idMapel)}','${esc(row.kategori)}','${targetStatus}')"
+                    class="text-xs font-semibold px-3 py-1.5 rounded-lg text-white cursor-pointer ${isLocked ? 'bg-green-600 hover:bg-green-700' : 'bg-amber-600 hover:bg-amber-700'}">
+                    ${isLocked ? 'Buka Kunci' : 'Kunci'}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        showView('viewAdmin');
+      } catch (err) {
+        alert('Error: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function adminSetLockFromForm(statusBaru) {
+      const idSiswa = document.getElementById('adminIdSiswa').value;
+      const idMapel = document.getElementById('adminIdMapel').value;
+      const kategori = document.getElementById('adminKategori').value;
+      await adminToggleLock(idSiswa, idMapel, kategori, statusBaru);
+    }
+
+    async function adminToggleLock(idSiswa, idMapel, kategori, statusBaru) {
+      setLoading(true, `Mengubah status menjadi ${statusBaru}...`);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminToggleKunci',
+            idSiswa,
+            idMapel,
+            kategori,
+            statusBaru
+          })
+        });
+        const json = await res.json();
+        if (json.status !== 'success') throw new Error(json.message);
+        alert(json.message);
+        await openAdminPanel();
       } catch (err) {
         alert('Error: ' + err.message);
       } finally {
